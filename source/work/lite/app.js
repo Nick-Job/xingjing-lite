@@ -1,4 +1,5 @@
-import {createMeshAvatar} from 'mesh-avatar'
+import {keyboardScene} from './pad.js'
+import {studio} from './studio.js'
 import {CameraCapture,MicrophoneCapture} from '../../src/live/media'
 import {FacePose} from '../../src/live/tracking'
 const $=s=>document.querySelector(s),stage=$('#stage'),cam=$('#cam'),mic=$('#mic'),cal=$('#cal'),help=$('#help'),status=$('#status'),meter=$('#meter b'),fps=$('#fps')
@@ -31,7 +32,7 @@ for(const [name,color] of Object.entries({'雾蓝':'#dce8fb','薄荷':'#d7eddb',
  if(name==='雾蓝'&&!output)b.click()
 }
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen()
-onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||output)return;if(e.code==='KeyF')$('#full').click();if(e.code==='KeyC')cal.click()}
+onkeydown=e=>{if(e.target.matches('input,select,textarea')||e.repeat||e.ctrlKey||e.metaKey||output)return;if($('#scene').getAttribute('aria-pressed')==='true')return;if(e.code==='KeyF')$('#full').click();if(e.code==='KeyC')cal.click()}
 $('#obs').onclick=async()=>{const link=location.origin+'/?obs';try{await navigator.clipboard.writeText(link);note('链接已复制。请在 OBS 添加浏览器源并粘贴，使用时保持此页打开。',8000)}catch{prompt('OBS 浏览器源',link)}}
 async function devices(){
  const list=await navigator.mediaDevices?.enumerateDevices().catch(()=>[])||[]
@@ -54,6 +55,8 @@ $('#audio').onchange=e=>{if(micState==='micOn')voice.start(e.target.value)}
 cal.onclick=()=>{calibrated=pose.calibrate(performance.now());note(calibrated?'已校准。现在可以自然说话、眨眼和转头。':'请正视镜头后再试。')}
 if(!output){devices();navigator.mediaDevices?.addEventListener('devicechange',devices)}
 let av,last=0,next=0,statsAt=0,prevStatus='',prevHelp='',lastUI=0
+const ui=studio(output,camera,v=>av=v)
+const pad=keyboardScene(output,ui)
 function update(now,paint=true){
  if(!av||now<next-1)return
  const dt=Math.min(.08,Math.max(.001,(now-last)/1000));last=now
@@ -61,18 +64,20 @@ function update(now,paint=true){
  next=next&&now-next<interval?next+interval:now+interval
  if(output){
   if(remote&&now-lastPacket<750){
-   if(quality!==remote.q)qualityAt(remote.q);if(remote.rate&&limit!==remote.rate)setRate(remote.rate)
+   ui.receive(remote);if(quality!==remote.q)qualityAt(remote.q);if(remote.rate&&limit!==remote.rate)setRate(remote.rate)
    av.setAutoIdle(false);av.setAutoMotion(false);av.setParameters(remote.p,1)
   }else{av.setParameters({},0);av.setAutoIdle(true);av.setAutoMotion(true)}
  }else{
- const r=pose.sample(now,dt,{mirror:true,sensitivity:1.16,smoothing:.22})
- const usingMic=micState==='micOn',v=usingMic?voice.sample(+$('#gain').value,now,true):null
- av.setAutoIdle(!r.tracking);av.setAutoMotion(!r.tracking&&!usingMic)
+ const r=pose.sample(now,dt,ui.options)
+ const custom=ui.preview()
+ const usingMic=!custom&&micState==='micOn'&&!ui.testing,v=usingMic?voice.sample(+$('#gain').value,now,ui.vowels):null
+ av.setAutoIdle(ui.auto&&!r.tracking&&!ui.editing);av.setAutoMotion(ui.auto&&!r.tracking&&!usingMic&&!ui.editing)
  if(usingMic)r.params.mouthOpen=0
- av.setParameters(r.params,r.weight)
+ if(custom)av.setParameters(custom,1);else av.setParameters(r.params,ui.manual||ui.editing?0:r.weight,r.parameterWeights)
  av.setSpeaking(!!v?.speaking);av.setVoiceLevel(v?.level||0)
  if(v?.vowel)av.setVoiceVowel(v.vowel,v.confidence);else if(!usingMic)av.setVoiceVowel(null)
  if(now-lastUI>75){
+ $('#vowel').textContent=ui.vowels&&v?.vowel?'元音 '+v.vowel.toUpperCase():''
  lastUI=now;meter.style.transform='scaleX('+Math.min(1,(v?.level||0)*2.4)+')'
  const tracking=r.tracking,live=tracking||usingMic
  if(cal.disabled===tracking)cal.disabled=!tracking
@@ -81,11 +86,12 @@ function update(now,paint=true){
  const tip=tracking&&!calibrated?'正视镜头，放松表情并闭上嘴，点击「校准」。':camState==='running'&&!tracking?'请正对镜头，保持面部光线充足。':usingMic?(tracking?'摄像头捕捉表情和头部动作，麦克风控制口型。':'麦克风根据音量和元音控制口型。无需开启摄像头。'):tracking?'摄像头正在捕捉表情和嘴型。打开麦克风可用声音控制口型。':'可单独开启麦克风说话，也可以同时使用摄像头捕捉表情。'
  if(now>noticeUntil&&help.textContent!==tip)help.textContent=tip
  }}
- if(paint){av.advance(dt,1/dt);frameCount++
+ const game=pad.tick(now,dt,output&&now-lastPacket<750?remote?.game:null)
+ if(paint){av.advance(dt,1/dt);frameCount++;pad.paint(now)
  const c=$('canvas'),res=c.width+' × '+c.height
  if($('#spec').textContent!==res)$('#spec').textContent=res
  }else av.advanceParameters(dt)
- if(!output&&count&&ws.readyState===1&&ws.bufferedAmount<12000)ws.send(JSON.stringify({q:quality,rate:limit,p:av.getParameters()}))
+ if(!output&&count&&ws.readyState===1&&ws.bufferedAmount<12000)ws.send(JSON.stringify({game,q:quality,rate:limit,p:av.getParameters(),...ui.packet()}))
  if(now-statsAt>=1000){
  const d=1000/(now-statsAt)
  fps.textContent=Math.round(frameCount*d)+' FPS'+(camState==='running'?'  ·  面捕 '+Math.round(analyses*d)+' 帧/秒':'')
@@ -94,10 +100,7 @@ function update(now,paint=true){
  }}
 function frame(t){update(t);requestAnimationFrame(frame)}
 async function init(){
- const rig=await (await fetch('/rig.json')).json()
- rig.mesh.baseCell=16;rig.mesh.fine.cell=8;rig.mesh.eyeCell=3
- rig.strands=rig.strands.filter((_,i)=>![0,4,7].includes(i))
- av=await createMeshAvatar($('canvas'),{rig,assetsBase:'/built/',manual:true,fit:'contain',preserveMouthForm:false})
+ await ui.start()
  cam.disabled=mic.disabled=false;statsAt=performance.now();requestAnimationFrame(frame)
  if(!output){const timer=new Worker('/clock.js');timer.onmessage=()=>{if(count&&(document.hidden||performance.now()-last>75))update(performance.now(),false)}}
 }

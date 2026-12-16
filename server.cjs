@@ -1,4 +1,15 @@
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __esm = (fn, res, err2) => function __init() {
+  if (err2) throw err2[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err2 = [e], e;
+  }
+};
 var __commonJS = (cb, mod) => function __require() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -6,6 +17,19 @@ var __commonJS = (cb, mod) => function __require() {
     throw mod = 0, e;
   }
 };
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // node_modules/ws/lib/constants.js
 var require_constants = __commonJS({
@@ -45,8 +69,8 @@ var require_buffer_util = __commonJS({
       if (list.length === 1) return list[0];
       const target = Buffer.allocUnsafe(totalLength);
       let offset = 0;
-      for (let i = 0; i < list.length; i++) {
-        const buf = list[i];
+      for (let i2 = 0; i2 < list.length; i2++) {
+        const buf = list[i2];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -66,8 +90,8 @@ var require_buffer_util = __commonJS({
       }
       const target = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
-      for (let i = 0; i < list.length; i++) {
-        const buf = list[i];
+      for (let i2 = 0; i2 < list.length; i2++) {
+        const buf = list[i2];
         target.set(buf, offset);
         offset += buf.length;
       }
@@ -77,13 +101,13 @@ var require_buffer_util = __commonJS({
       return target;
     }
     function _mask(source, mask, output, offset, length) {
-      for (let i = 0; i < length; i++) {
-        output[offset + i] = source[i] ^ mask[i & 3];
+      for (let i2 = 0; i2 < length; i2++) {
+        output[offset + i2] = source[i2] ^ mask[i2 & 3];
       }
     }
     function _unmask(buffer, mask) {
-      for (let i = 0; i < buffer.length; i++) {
-        buffer[i] ^= mask[i & 3];
+      for (let i2 = 0; i2 < buffer.length; i2++) {
+        buffer[i2] ^= mask[i2 & 3];
       }
     }
     function toArrayBuffer(buf) {
@@ -426,9 +450,9 @@ var require_permessage_deflate = __commonJS({
        */
       decompress(data, fin, callback) {
         zlibLimiter.add((done) => {
-          this._decompress(data, fin, (err, result) => {
+          this._decompress(data, fin, (err2, result) => {
             done();
-            callback(err, result);
+            callback(err2, result);
           });
         });
       }
@@ -442,9 +466,9 @@ var require_permessage_deflate = __commonJS({
        */
       compress(data, fin, callback) {
         zlibLimiter.add((done) => {
-          this._compress(data, fin, (err, result) => {
+          this._compress(data, fin, (err2, result) => {
             done();
-            callback(err, result);
+            callback(err2, result);
           });
         });
       }
@@ -475,11 +499,11 @@ var require_permessage_deflate = __commonJS({
         this._inflate.write(data);
         if (fin) this._inflate.write(TRAILER);
         this._inflate.flush(() => {
-          const err = this._inflate[kError];
-          if (err) {
+          const err2 = this._inflate[kError];
+          if (err2) {
             this._inflate.close();
             this._inflate = null;
-            callback(err);
+            callback(err2);
             return;
           }
           const concat = fin ? bufferUtil.concat : bufferUtil.concatSlow;
@@ -558,14 +582,14 @@ var require_permessage_deflate = __commonJS({
       this.removeListener("data", inflateOnData);
       this.reset();
     }
-    function inflateOnError(err) {
+    function inflateOnError(err2) {
       this[kPerMessageDeflate]._inflate = null;
       if (this[kError]) {
         this[kCallback](this[kError]);
         return;
       }
-      err[kStatusCode] = 1007;
-      this[kCallback](err);
+      err2[kStatusCode] = 1007;
+      this[kCallback](err2);
     }
   }
 });
@@ -719,27 +743,27 @@ var require_validation = __commonJS({
     }
     function _isValidUTF8(buf) {
       const len = buf.length;
-      let i = 0;
-      while (i < len) {
-        if ((buf[i] & 128) === 0) {
-          i++;
-        } else if ((buf[i] & 224) === 192) {
-          if (i + 1 === len || (buf[i + 1] & 192) !== 128 || (buf[i] & 254) === 192) {
+      let i2 = 0;
+      while (i2 < len) {
+        if ((buf[i2] & 128) === 0) {
+          i2++;
+        } else if ((buf[i2] & 224) === 192) {
+          if (i2 + 1 === len || (buf[i2 + 1] & 192) !== 128 || (buf[i2] & 254) === 192) {
             return false;
           }
-          i += 2;
-        } else if ((buf[i] & 240) === 224) {
-          if (i + 2 >= len || (buf[i + 1] & 192) !== 128 || (buf[i + 2] & 192) !== 128 || buf[i] === 224 && (buf[i + 1] & 224) === 128 || // Overlong
-          buf[i] === 237 && (buf[i + 1] & 224) === 160) {
+          i2 += 2;
+        } else if ((buf[i2] & 240) === 224) {
+          if (i2 + 2 >= len || (buf[i2 + 1] & 192) !== 128 || (buf[i2 + 2] & 192) !== 128 || buf[i2] === 224 && (buf[i2 + 1] & 224) === 128 || // Overlong
+          buf[i2] === 237 && (buf[i2 + 1] & 224) === 160) {
             return false;
           }
-          i += 3;
-        } else if ((buf[i] & 248) === 240) {
-          if (i + 3 >= len || (buf[i + 1] & 192) !== 128 || (buf[i + 2] & 192) !== 128 || (buf[i + 3] & 192) !== 128 || buf[i] === 240 && (buf[i + 1] & 240) === 128 || // Overlong
-          buf[i] === 244 && buf[i + 1] > 143 || buf[i] > 244) {
+          i2 += 3;
+        } else if ((buf[i2] & 248) === 240) {
+          if (i2 + 3 >= len || (buf[i2 + 1] & 192) !== 128 || (buf[i2 + 2] & 192) !== 128 || (buf[i2 + 3] & 192) !== 128 || buf[i2] === 240 && (buf[i2 + 1] & 240) === 128 || // Overlong
+          buf[i2] === 244 && buf[i2 + 1] > 143 || buf[i2] > 244) {
             return false;
           }
-          i += 4;
+          i2 += 4;
         } else {
           return false;
         }
@@ -1250,8 +1274,8 @@ var require_receiver = __commonJS({
        */
       decompress(data, cb) {
         const perMessageDeflate = this._extensions[PerMessageDeflate.extensionName];
-        perMessageDeflate.decompress(data, this._fin, (err, buf) => {
-          if (err) return cb(err);
+        perMessageDeflate.decompress(data, this._fin, (err2, buf) => {
+          if (err2) return cb(err2);
           if (buf.length) {
             this._messageLength += buf.length;
             if (this._messageLength > this._maxPayload && this._maxPayload > 0) {
@@ -1413,13 +1437,13 @@ var require_receiver = __commonJS({
       createError(ErrorCtor, message, prefix, statusCode, errorCode) {
         this._loop = false;
         this._errored = true;
-        const err = new ErrorCtor(
+        const err2 = new ErrorCtor(
           prefix ? `Invalid WebSocket frame: ${message}` : message
         );
-        Error.captureStackTrace(err, this.createError);
-        err.code = errorCode;
-        err[kStatusCode] = statusCode;
-        return err;
+        Error.captureStackTrace(err2, this.createError);
+        err2.code = errorCode;
+        err2[kStatusCode] = statusCode;
+        return err2;
       }
     };
     module2.exports = Receiver;
@@ -1801,10 +1825,10 @@ var require_sender = __commonJS({
         this._state = GET_BLOB_DATA;
         blob.arrayBuffer().then((arrayBuffer) => {
           if (this._socket.destroyed) {
-            const err = new Error(
+            const err2 = new Error(
               "The socket was closed while the blob was being read"
             );
-            process.nextTick(callCallbacks, this, err, cb);
+            process.nextTick(callCallbacks, this, err2, cb);
             return;
           }
           this._bufferedBytes -= options[kByteLength];
@@ -1816,8 +1840,8 @@ var require_sender = __commonJS({
           } else {
             this.dispatch(data, compress, options, cb);
           }
-        }).catch((err) => {
-          process.nextTick(onError, this, err, cb);
+        }).catch((err2) => {
+          process.nextTick(onError, this, err2, cb);
         });
       }
       /**
@@ -1853,10 +1877,10 @@ var require_sender = __commonJS({
         this._state = DEFLATING;
         perMessageDeflate.compress(data, options.fin, (_, buf) => {
           if (this._socket.destroyed) {
-            const err = new Error(
+            const err2 = new Error(
               "The socket was closed while data was being compressed"
             );
-            callCallbacks(this, err, cb);
+            callCallbacks(this, err2, cb);
             return;
           }
           this._bufferedBytes -= options[kByteLength];
@@ -1907,17 +1931,17 @@ var require_sender = __commonJS({
       }
     };
     module2.exports = Sender;
-    function callCallbacks(sender, err, cb) {
-      if (typeof cb === "function") cb(err);
-      for (let i = 0; i < sender._queue.length; i++) {
-        const params = sender._queue[i];
+    function callCallbacks(sender, err2, cb) {
+      if (typeof cb === "function") cb(err2);
+      for (let i2 = 0; i2 < sender._queue.length; i2++) {
+        const params = sender._queue[i2];
         const callback = params[params.length - 1];
-        if (typeof callback === "function") callback(err);
+        if (typeof callback === "function") callback(err2);
       }
     }
-    function onError(sender, err, cb) {
-      callCallbacks(sender, err, cb);
-      sender.onerror(err);
+    function onError(sender, err2, cb) {
+      callCallbacks(sender, err2, cb);
+      sender.onerror(err2);
     }
   }
 });
@@ -2171,19 +2195,19 @@ var require_extension = __commonJS({
       let start = -1;
       let code = -1;
       let end = -1;
-      let i = 0;
-      for (; i < header.length; i++) {
-        code = header.charCodeAt(i);
+      let i2 = 0;
+      for (; i2 < header.length; i2++) {
+        code = header.charCodeAt(i2);
         if (extensionName === void 0) {
           if (end === -1 && tokenChars[code] === 1) {
-            if (start === -1) start = i;
-          } else if (i !== 0 && (code === 32 || code === 9)) {
-            if (end === -1 && start !== -1) end = i;
+            if (start === -1) start = i2;
+          } else if (i2 !== 0 && (code === 32 || code === 9)) {
+            if (end === -1 && start !== -1) end = i2;
           } else if (code === 59 || code === 44) {
             if (start === -1) {
-              throw new SyntaxError(`Unexpected character at index ${i}`);
+              throw new SyntaxError(`Unexpected character at index ${i2}`);
             }
-            if (end === -1) end = i;
+            if (end === -1) end = i2;
             const name = header.slice(start, end);
             if (code === 44) {
               push(offers, name, params);
@@ -2193,18 +2217,18 @@ var require_extension = __commonJS({
             }
             start = end = -1;
           } else {
-            throw new SyntaxError(`Unexpected character at index ${i}`);
+            throw new SyntaxError(`Unexpected character at index ${i2}`);
           }
         } else if (paramName === void 0) {
           if (end === -1 && tokenChars[code] === 1) {
-            if (start === -1) start = i;
+            if (start === -1) start = i2;
           } else if (code === 32 || code === 9) {
-            if (end === -1 && start !== -1) end = i;
+            if (end === -1 && start !== -1) end = i2;
           } else if (code === 59 || code === 44) {
             if (start === -1) {
-              throw new SyntaxError(`Unexpected character at index ${i}`);
+              throw new SyntaxError(`Unexpected character at index ${i2}`);
             }
-            if (end === -1) end = i;
+            if (end === -1) end = i2;
             push(params, header.slice(start, end), true);
             if (code === 44) {
               push(offers, extensionName, params);
@@ -2213,41 +2237,41 @@ var require_extension = __commonJS({
             }
             start = end = -1;
           } else if (code === 61 && start !== -1 && end === -1) {
-            paramName = header.slice(start, i);
+            paramName = header.slice(start, i2);
             start = end = -1;
           } else {
-            throw new SyntaxError(`Unexpected character at index ${i}`);
+            throw new SyntaxError(`Unexpected character at index ${i2}`);
           }
         } else {
           if (isEscaping) {
             if (tokenChars[code] !== 1) {
-              throw new SyntaxError(`Unexpected character at index ${i}`);
+              throw new SyntaxError(`Unexpected character at index ${i2}`);
             }
-            if (start === -1) start = i;
+            if (start === -1) start = i2;
             else if (!mustUnescape) mustUnescape = true;
             isEscaping = false;
           } else if (inQuotes) {
             if (tokenChars[code] === 1) {
-              if (start === -1) start = i;
+              if (start === -1) start = i2;
             } else if (code === 34 && start !== -1) {
               inQuotes = false;
-              end = i;
+              end = i2;
             } else if (code === 92) {
               isEscaping = true;
             } else {
-              throw new SyntaxError(`Unexpected character at index ${i}`);
+              throw new SyntaxError(`Unexpected character at index ${i2}`);
             }
-          } else if (code === 34 && header.charCodeAt(i - 1) === 61) {
+          } else if (code === 34 && header.charCodeAt(i2 - 1) === 61) {
             inQuotes = true;
           } else if (end === -1 && tokenChars[code] === 1) {
-            if (start === -1) start = i;
+            if (start === -1) start = i2;
           } else if (start !== -1 && (code === 32 || code === 9)) {
-            if (end === -1) end = i;
+            if (end === -1) end = i2;
           } else if (code === 59 || code === 44) {
             if (start === -1) {
-              throw new SyntaxError(`Unexpected character at index ${i}`);
+              throw new SyntaxError(`Unexpected character at index ${i2}`);
             }
-            if (end === -1) end = i;
+            if (end === -1) end = i2;
             let value = header.slice(start, end);
             if (mustUnescape) {
               value = value.replace(/\\/g, "");
@@ -2262,14 +2286,14 @@ var require_extension = __commonJS({
             paramName = void 0;
             start = end = -1;
           } else {
-            throw new SyntaxError(`Unexpected character at index ${i}`);
+            throw new SyntaxError(`Unexpected character at index ${i2}`);
           }
         }
       }
       if (start === -1 || inQuotes || code === 32 || code === 9) {
         throw new SyntaxError("Unexpected end of input");
       }
-      if (end === -1) end = i;
+      if (end === -1) end = i2;
       const token = header.slice(start, end);
       if (extensionName === void 0) {
         push(offers, token, params);
@@ -2588,8 +2612,8 @@ var require_websocket = __commonJS({
           }
           return;
         }
-        this._sender.close(code, data, !this._isServer, (err) => {
-          if (err) return;
+        this._sender.close(code, data, !this._isServer, (err2) => {
+          if (err2) return;
           this._closeFrameSent = true;
           if (this._closeFrameReceived || this._receiver._writableState.errorEmitted) {
             this._socket.end();
@@ -2859,11 +2883,11 @@ var require_websocket = __commonJS({
         invalidUrlMessage = "The URL contains a fragment identifier";
       }
       if (invalidUrlMessage) {
-        const err = new SyntaxError(invalidUrlMessage);
+        const err2 = new SyntaxError(invalidUrlMessage);
         if (websocket._redirects === 0) {
-          throw err;
+          throw err2;
         } else {
-          emitErrorAndClose(websocket, err);
+          emitErrorAndClose(websocket, err2);
           return;
         }
       }
@@ -2919,13 +2943,13 @@ var require_websocket = __commonJS({
         opts.auth = `${username}:${password}`;
       }
       if (isIpcUrl) {
-        const i = opts.path.indexOf(":");
-        if (i === -1) {
+        const i2 = opts.path.indexOf(":");
+        if (i2 === -1) {
           opts.socketPath = opts.path;
           opts.path = "";
         } else {
-          opts.socketPath = opts.path.slice(0, i);
-          opts.path = opts.path.slice(i + 1);
+          opts.socketPath = opts.path.slice(0, i2);
+          opts.path = opts.path.slice(i2 + 1);
         }
       }
       let req;
@@ -2955,9 +2979,9 @@ var require_websocket = __commonJS({
         }
         try {
           req = websocket._req = request(opts);
-        } catch (err) {
-          if (websocket._redirects === 0) throw err;
-          emitErrorAndClose(websocket, err);
+        } catch (err2) {
+          if (websocket._redirects === 0) throw err2;
+          emitErrorAndClose(websocket, err2);
           return;
         }
         if (websocket._redirects) {
@@ -2971,10 +2995,10 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, req, "Opening handshake has timed out");
         });
       }
-      req.on("error", (err) => {
+      req.on("error", (err2) => {
         if (req === null || req[kAborted]) return;
         req = websocket._req = null;
-        emitErrorAndClose(websocket, err);
+        emitErrorAndClose(websocket, err2);
       });
       req.on("response", (res) => {
         const location = res.headers.location;
@@ -2989,8 +3013,8 @@ var require_websocket = __commonJS({
           try {
             addr = new URL(location, address);
           } catch (e) {
-            const err = new SyntaxError(`Invalid URL: ${location}`);
-            emitErrorAndClose(websocket, err);
+            const err2 = new SyntaxError(`Invalid URL: ${location}`);
+            emitErrorAndClose(websocket, err2);
             return;
           }
           initAsClient(websocket, addr, protocols, options);
@@ -3042,7 +3066,7 @@ var require_websocket = __commonJS({
           let extensions;
           try {
             extensions = parse(secWebSocketExtensions);
-          } catch (err) {
+          } catch (err2) {
             const message = "Invalid Sec-WebSocket-Extensions header";
             abortHandshake(websocket, socket, message);
             return;
@@ -3055,7 +3079,7 @@ var require_websocket = __commonJS({
           }
           try {
             perMessageDeflate.accept(extensions[PerMessageDeflate.extensionName]);
-          } catch (err) {
+          } catch (err2) {
             const message = "Invalid Sec-WebSocket-Extensions header";
             abortHandshake(websocket, socket, message);
             return;
@@ -3078,10 +3102,10 @@ var require_websocket = __commonJS({
       }
       return opts;
     }
-    function emitErrorAndClose(websocket, err) {
+    function emitErrorAndClose(websocket, err2) {
       websocket._readyState = WebSocket.CLOSING;
       websocket._errorEmitted = true;
-      websocket.emit("error", err);
+      websocket.emit("error", err2);
       websocket.emitClose();
     }
     function netConnect(options) {
@@ -3097,17 +3121,17 @@ var require_websocket = __commonJS({
     }
     function abortHandshake(websocket, stream, message) {
       websocket._readyState = WebSocket.CLOSING;
-      const err = new Error(message);
-      Error.captureStackTrace(err, abortHandshake);
+      const err2 = new Error(message);
+      Error.captureStackTrace(err2, abortHandshake);
       if (stream.setHeader) {
         stream[kAborted] = true;
         stream.abort();
         if (stream.socket && !stream.socket.destroyed) {
           stream.socket.destroy();
         }
-        process.nextTick(emitErrorAndClose, websocket, err);
+        process.nextTick(emitErrorAndClose, websocket, err2);
       } else {
-        stream.destroy(err);
+        stream.destroy(err2);
         stream.once("error", websocket.emit.bind(websocket, "error"));
         stream.once("close", websocket.emitClose.bind(websocket));
       }
@@ -3119,10 +3143,10 @@ var require_websocket = __commonJS({
         else websocket._bufferedAmount += length;
       }
       if (cb) {
-        const err = new Error(
+        const err2 = new Error(
           `WebSocket is not open: readyState ${websocket.readyState} (${readyStates[websocket.readyState]})`
         );
-        process.nextTick(cb, err);
+        process.nextTick(cb, err2);
       }
     }
     function receiverOnConclude(code, reason) {
@@ -3145,16 +3169,16 @@ var require_websocket = __commonJS({
       const websocket = this[kWebSocket];
       if (!websocket.isPaused) websocket._socket.resume();
     }
-    function receiverOnError(err) {
+    function receiverOnError(err2) {
       const websocket = this[kWebSocket];
       if (websocket._socket[kWebSocket] !== void 0) {
         websocket._socket.removeListener("data", socketOnData);
         process.nextTick(resume, websocket._socket);
-        websocket.close(err[kStatusCode]);
+        websocket.close(err2[kStatusCode]);
       }
       if (!websocket._errorEmitted) {
         websocket._errorEmitted = true;
-        websocket.emit("error", err);
+        websocket.emit("error", err2);
       }
     }
     function receiverOnFinish() {
@@ -3184,7 +3208,7 @@ var require_websocket = __commonJS({
     function resume(stream) {
       stream.resume();
     }
-    function senderOnError(err) {
+    function senderOnError(err2) {
       const websocket = this[kWebSocket];
       if (websocket.readyState === WebSocket.CLOSED) return;
       if (websocket.readyState === WebSocket.OPEN) {
@@ -3194,7 +3218,7 @@ var require_websocket = __commonJS({
       this._socket.end();
       if (!websocket._errorEmitted) {
         websocket._errorEmitted = true;
-        websocket.emit("error", err);
+        websocket.emit("error", err2);
       }
     }
     function setCloseTimer(websocket) {
@@ -3260,11 +3284,11 @@ var require_stream = __commonJS({
         this.destroy();
       }
     }
-    function duplexOnError(err) {
+    function duplexOnError(err2) {
       this.removeListener("error", duplexOnError);
       this.destroy();
       if (this.listenerCount("error") === 0) {
-        this.emit("error", err);
+        this.emit("error", err2);
       }
     }
     function createWebSocketStream(ws2, options) {
@@ -3280,28 +3304,28 @@ var require_stream = __commonJS({
         const data = !isBinary && duplex._readableState.objectMode ? msg.toString() : msg;
         if (!duplex.push(data)) ws2.pause();
       });
-      ws2.once("error", function error(err) {
+      ws2.once("error", function error(err2) {
         if (duplex.destroyed) return;
         terminateOnDestroy = false;
-        duplex.destroy(err);
+        duplex.destroy(err2);
       });
       ws2.once("close", function close() {
         if (duplex.destroyed) return;
         duplex.push(null);
       });
-      duplex._destroy = function(err, callback) {
+      duplex._destroy = function(err2, callback) {
         if (ws2.readyState === ws2.CLOSED) {
-          callback(err);
+          callback(err2);
           process.nextTick(emitClose, duplex);
           return;
         }
         let called = false;
-        ws2.once("error", function error(err2) {
+        ws2.once("error", function error(err3) {
           called = true;
-          callback(err2);
+          callback(err3);
         });
         ws2.once("close", function close() {
-          if (!called) callback(err);
+          if (!called) callback(err2);
           process.nextTick(emitClose, duplex);
         });
         if (terminateOnDestroy) ws2.terminate();
@@ -3353,18 +3377,18 @@ var require_subprotocol = __commonJS({
       const protocols = /* @__PURE__ */ new Set();
       let start = -1;
       let end = -1;
-      let i = 0;
-      for (i; i < header.length; i++) {
-        const code = header.charCodeAt(i);
+      let i2 = 0;
+      for (i2; i2 < header.length; i2++) {
+        const code = header.charCodeAt(i2);
         if (end === -1 && tokenChars[code] === 1) {
-          if (start === -1) start = i;
-        } else if (i !== 0 && (code === 32 || code === 9)) {
-          if (end === -1 && start !== -1) end = i;
+          if (start === -1) start = i2;
+        } else if (i2 !== 0 && (code === 32 || code === 9)) {
+          if (end === -1 && start !== -1) end = i2;
         } else if (code === 44) {
           if (start === -1) {
-            throw new SyntaxError(`Unexpected character at index ${i}`);
+            throw new SyntaxError(`Unexpected character at index ${i2}`);
           }
-          if (end === -1) end = i;
+          if (end === -1) end = i2;
           const protocol2 = header.slice(start, end);
           if (protocols.has(protocol2)) {
             throw new SyntaxError(`The "${protocol2}" subprotocol is duplicated`);
@@ -3372,13 +3396,13 @@ var require_subprotocol = __commonJS({
           protocols.add(protocol2);
           start = end = -1;
         } else {
-          throw new SyntaxError(`Unexpected character at index ${i}`);
+          throw new SyntaxError(`Unexpected character at index ${i2}`);
         }
       }
       if (start === -1 || end !== -1) {
         throw new SyntaxError("Unexpected end of input");
       }
-      const protocol = header.slice(start, i);
+      const protocol = header.slice(start, i2);
       if (protocols.has(protocol)) {
         throw new SyntaxError(`The "${protocol}" subprotocol is duplicated`);
       }
@@ -3632,7 +3656,7 @@ var require_websocket_server = __commonJS({
         if (secWebSocketProtocol !== void 0) {
           try {
             protocols = subprotocol.parse(secWebSocketProtocol);
-          } catch (err) {
+          } catch (err2) {
             const message = "Invalid Sec-WebSocket-Protocol header";
             abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
             return;
@@ -3652,7 +3676,7 @@ var require_websocket_server = __commonJS({
               perMessageDeflate.accept(offers[PerMessageDeflate.extensionName]);
               extensions[PerMessageDeflate.extensionName] = perMessageDeflate;
             }
-          } catch (err) {
+          } catch (err2) {
             const message = "Invalid or unacceptable Sec-WebSocket-Extensions header";
             abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
             return;
@@ -3783,9 +3807,9 @@ var require_websocket_server = __commonJS({
     }
     function abortHandshakeOrEmitwsClientError(server2, req, socket, code, message, headers) {
       if (server2.listenerCount("wsClientError")) {
-        const err = new Error(message);
-        Error.captureStackTrace(err, abortHandshakeOrEmitwsClientError);
-        server2.emit("wsClientError", err, socket, req);
+        const err2 = new Error(message);
+        Error.captureStackTrace(err2, abortHandshakeOrEmitwsClientError);
+        server2.emit("wsClientError", err2, socket, req);
       } else {
         abortHandshake(socket, code, message, headers);
       }
@@ -3818,6 +3842,2429 @@ var require_ws = __commonJS({
   }
 });
 
+// node_modules/fflate/esm/index.mjs
+function deflateSync(data, opts) {
+  return dopt(data, opts || {}, 0, 0);
+}
+function inflateSync(data, opts) {
+  return inflt(data, { i: 2 }, opts && opts.out, opts && opts.dictionary);
+}
+function strToU8(str, latin1) {
+  if (latin1) {
+    var ar_1 = new u8(str.length);
+    for (var i2 = 0; i2 < str.length; ++i2)
+      ar_1[i2] = str.charCodeAt(i2);
+    return ar_1;
+  }
+  if (te)
+    return te.encode(str);
+  var l = str.length;
+  var ar = new u8(str.length + (str.length >> 1));
+  var ai = 0;
+  var w = function(v) {
+    ar[ai++] = v;
+  };
+  for (var i2 = 0; i2 < l; ++i2) {
+    if (ai + 5 > ar.length) {
+      var n = new u8(ai + 8 + (l - i2 << 1));
+      n.set(ar);
+      ar = n;
+    }
+    var c = str.charCodeAt(i2);
+    if (c < 128 || latin1)
+      w(c);
+    else if (c < 2048)
+      w(192 | c >> 6), w(128 | c & 63);
+    else if (c > 55295 && c < 57344)
+      c = 65536 + (c & 1023 << 10) | str.charCodeAt(++i2) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
+    else
+      w(224 | c >> 12), w(128 | c >> 6 & 63), w(128 | c & 63);
+  }
+  return slc(ar, 0, ai);
+}
+function strFromU8(dat, latin1) {
+  if (latin1) {
+    var r = "";
+    for (var i2 = 0; i2 < dat.length; i2 += 16384)
+      r += String.fromCharCode.apply(null, dat.subarray(i2, i2 + 16384));
+    return r;
+  } else if (td) {
+    return td.decode(dat);
+  } else {
+    var _a2 = dutf8(dat), s = _a2.s, r = _a2.r;
+    if (r.length)
+      err(8);
+    return s;
+  }
+}
+function zipSync(data, opts) {
+  if (!opts)
+    opts = {};
+  var r = {};
+  var files = [];
+  fltn(data, "", r, opts);
+  var o = 0;
+  var tot = 0;
+  for (var fn in r) {
+    var _a2 = r[fn], file = _a2[0], p = _a2[1];
+    var compression = p.level == 0 ? 0 : 8;
+    var f = strToU8(fn), s = f.length;
+    var com = p.comment, m = com && strToU8(com), ms = m && m.length;
+    var exl = exfl(p.extra);
+    if (s > 65535)
+      err(11);
+    var d = compression ? deflateSync(file, p) : file, l = d.length;
+    var c = crc();
+    c.p(file);
+    files.push(mrg(p, {
+      size: file.length,
+      crc: c.d(),
+      c: d,
+      f,
+      m,
+      u: s != fn.length || m && com.length != ms,
+      o,
+      compression
+    }));
+    o += 30 + s + exl + l;
+    tot += 76 + 2 * (s + exl) + (ms || 0) + l;
+  }
+  var out = new u8(tot + 22), oe = o, cdl = tot - o;
+  for (var i2 = 0; i2 < files.length; ++i2) {
+    var f = files[i2];
+    wzh(out, f.o, f, f.f, f.u, f.c.length);
+    var badd = 30 + f.f.length + exfl(f.extra);
+    out.set(f.c, f.o + badd);
+    wzh(out, o, f, f.f, f.u, f.c.length, f.o, f.m), o += 16 + badd + (f.m ? f.m.length : 0);
+  }
+  wzf(out, o, files.length, cdl, oe);
+  return out;
+}
+function unzipSync(data, opts) {
+  var files = {};
+  var e = data.length - 22;
+  for (; b4(data, e) != 101010256; --e) {
+    if (!e || data.length - e > 65558)
+      err(13);
+  }
+  ;
+  var c = b2(data, e + 8);
+  if (!c)
+    return {};
+  var o = b4(data, e + 16);
+  var z = b4(data, e - 20) == 117853008;
+  if (z) {
+    var ze = b4(data, e - 12);
+    z = b4(data, ze) == 101075792;
+    if (z) {
+      c = b4(data, ze + 32);
+      o = b4(data, ze + 48);
+    }
+  }
+  var fltr = opts && opts.filter;
+  for (var i2 = 0; i2 < c; ++i2) {
+    var _a2 = zh(data, o, z), c_2 = _a2[0], sc = _a2[1], su = _a2[2], fn = _a2[3], no = _a2[4], off = _a2[5], b = slzh(data, off);
+    o = no;
+    if (!fltr || fltr({
+      name: fn,
+      size: sc,
+      originalSize: su,
+      compression: c_2
+    })) {
+      if (!c_2)
+        files[fn] = slc(data, b, b + sc);
+      else if (c_2 == 8)
+        files[fn] = inflateSync(data.subarray(b, b + sc), { out: new u8(su) });
+      else
+        err(14, "unknown compression type " + c_2);
+    }
+  }
+  return files;
+}
+var import_module, require2, _a, Worker, isMarkedAsUntransferable, u8, u16, i32, fleb, fdeb, clim, freb, _a, fl, revfl, _b, fd, revfd, rev, x, i, hMap, flt, i, i, i, i, fdt, i, flm, flrm, fdm, fdrm, max, bits, bits16, shft, slc, ec, err, inflt, wbits, wbits16, hTree, ln, lc, clen, wfblk, wblk, deo, et, dflt, crct, crc, dopt, mrg, b2, b4, b8, wbytes, fltn, te, td, tds, dutf8, slzh, zh, z64hs, exfl, wzh, wzf;
+var init_esm = __esm({
+  "node_modules/fflate/esm/index.mjs"() {
+    import_module = require("module");
+    require2 = (0, import_module.createRequire)("/");
+    try {
+      _a = require2("worker_threads"), Worker = _a.Worker, isMarkedAsUntransferable = _a.isMarkedAsUntransferable;
+    } catch (e) {
+    }
+    u8 = Uint8Array;
+    u16 = Uint16Array;
+    i32 = Int32Array;
+    fleb = new u8([
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      3,
+      4,
+      4,
+      4,
+      4,
+      5,
+      5,
+      5,
+      5,
+      0,
+      /* unused */
+      0,
+      0,
+      /* impossible */
+      0
+    ]);
+    fdeb = new u8([
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      9,
+      9,
+      10,
+      10,
+      11,
+      11,
+      12,
+      12,
+      13,
+      13,
+      /* unused */
+      0,
+      0
+    ]);
+    clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+    freb = function(eb, start) {
+      var b = new u16(31);
+      for (var i2 = 0; i2 < 31; ++i2) {
+        b[i2] = start += 1 << eb[i2 - 1];
+      }
+      var r = new i32(b[30]);
+      for (var i2 = 1; i2 < 30; ++i2) {
+        for (var j = b[i2]; j < b[i2 + 1]; ++j) {
+          r[j] = j - b[i2] << 5 | i2;
+        }
+      }
+      return { b, r };
+    };
+    _a = freb(fleb, 2);
+    fl = _a.b;
+    revfl = _a.r;
+    fl[28] = 258, revfl[258] = 28;
+    _b = freb(fdeb, 0);
+    fd = _b.b;
+    revfd = _b.r;
+    rev = new u16(32768);
+    for (i = 0; i < 32768; ++i) {
+      x = (i & 43690) >> 1 | (i & 21845) << 1;
+      x = (x & 52428) >> 2 | (x & 13107) << 2;
+      x = (x & 61680) >> 4 | (x & 3855) << 4;
+      rev[i] = ((x & 65280) >> 8 | (x & 255) << 8) >> 1;
+    }
+    hMap = (function(cd, mb, r) {
+      var s = cd.length;
+      var i2 = 0;
+      var l = new u16(mb);
+      for (; i2 < s; ++i2) {
+        if (cd[i2])
+          ++l[cd[i2] - 1];
+      }
+      var le = new u16(mb);
+      for (i2 = 1; i2 < mb; ++i2) {
+        le[i2] = le[i2 - 1] + l[i2 - 1] << 1;
+      }
+      var co;
+      if (r) {
+        co = new u16(1 << mb);
+        var rvb = 15 - mb;
+        for (i2 = 0; i2 < s; ++i2) {
+          if (cd[i2]) {
+            var sv = i2 << 4 | cd[i2];
+            var r_1 = mb - cd[i2];
+            var v = le[cd[i2] - 1]++ << r_1;
+            for (var m = v | (1 << r_1) - 1; v <= m; ++v) {
+              co[rev[v] >> rvb] = sv;
+            }
+          }
+        }
+      } else {
+        co = new u16(s);
+        for (i2 = 0; i2 < s; ++i2) {
+          if (cd[i2]) {
+            co[i2] = rev[le[cd[i2] - 1]++] >> 15 - cd[i2];
+          }
+        }
+      }
+      return co;
+    });
+    flt = new u8(288);
+    for (i = 0; i < 144; ++i)
+      flt[i] = 8;
+    for (i = 144; i < 256; ++i)
+      flt[i] = 9;
+    for (i = 256; i < 280; ++i)
+      flt[i] = 7;
+    for (i = 280; i < 288; ++i)
+      flt[i] = 8;
+    fdt = new u8(32);
+    for (i = 0; i < 32; ++i)
+      fdt[i] = 5;
+    flm = /* @__PURE__ */ hMap(flt, 9, 0);
+    flrm = /* @__PURE__ */ hMap(flt, 9, 1);
+    fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
+    fdrm = /* @__PURE__ */ hMap(fdt, 5, 1);
+    max = function(a) {
+      var m = a[0];
+      for (var i2 = 1; i2 < a.length; ++i2) {
+        if (a[i2] > m)
+          m = a[i2];
+      }
+      return m;
+    };
+    bits = function(d, p, m) {
+      var o = p / 8 | 0;
+      return (d[o] | d[o + 1] << 8) >> (p & 7) & m;
+    };
+    bits16 = function(d, p) {
+      var o = p / 8 | 0;
+      return (d[o] | d[o + 1] << 8 | d[o + 2] << 16) >> (p & 7);
+    };
+    shft = function(p) {
+      return (p + 7) / 8 | 0;
+    };
+    slc = function(v, s, e) {
+      if (s == null || s < 0)
+        s = 0;
+      if (e == null || e > v.length)
+        e = v.length;
+      return new u8(v.subarray(s, e));
+    };
+    ec = [
+      "unexpected EOF",
+      "invalid block type",
+      "invalid length/literal",
+      "invalid distance",
+      "stream finished",
+      "no stream handler",
+      ,
+      // determined by compression function
+      "no callback",
+      "invalid UTF-8 data",
+      "extra field too long",
+      "date not in range 1980-2099",
+      "filename too long",
+      "stream finishing",
+      "invalid zip data"
+      // determined by unknown compression method
+    ];
+    err = function(ind, msg, nt) {
+      var e = new Error(msg || ec[ind]);
+      e.code = ind;
+      if (Error.captureStackTrace)
+        Error.captureStackTrace(e, err);
+      if (!nt)
+        throw e;
+      return e;
+    };
+    inflt = function(dat, st, buf, dict) {
+      var sl = dat.length, dl = dict ? dict.length : 0;
+      if (!sl || st.f && !st.l)
+        return buf || new u8(0);
+      var noBuf = !buf;
+      var resize = noBuf || st.i != 2;
+      var noSt = st.i;
+      if (noBuf)
+        buf = new u8(sl * 3);
+      var cbuf = function(l2) {
+        var bl = buf.length;
+        if (l2 > bl) {
+          var nbuf = new u8(Math.max(bl * 2, l2));
+          nbuf.set(buf);
+          buf = nbuf;
+        }
+      };
+      var final = st.f || 0, pos = st.p || 0, bt = st.b || 0, lm = st.l, dm = st.d, lbt = st.m, dbt = st.n;
+      var tbts = sl * 8;
+      do {
+        if (!lm) {
+          final = bits(dat, pos, 1);
+          var type = bits(dat, pos + 1, 3);
+          pos += 3;
+          if (!type) {
+            var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t = s + l;
+            if (t > sl) {
+              if (noSt)
+                err(0);
+              break;
+            }
+            if (resize)
+              cbuf(bt + l);
+            buf.set(dat.subarray(s, t), bt);
+            st.b = bt += l, st.p = pos = t * 8, st.f = final;
+            continue;
+          } else if (type == 1)
+            lm = flrm, dm = fdrm, lbt = 9, dbt = 5;
+          else if (type == 2) {
+            var hLit = bits(dat, pos, 31) + 257, hcLen = bits(dat, pos + 10, 15) + 4;
+            var tl = hLit + bits(dat, pos + 5, 31) + 1;
+            pos += 14;
+            var ldt = new u8(tl);
+            var clt = new u8(19);
+            for (var i2 = 0; i2 < hcLen; ++i2) {
+              clt[clim[i2]] = bits(dat, pos + i2 * 3, 7);
+            }
+            pos += hcLen * 3;
+            var clb = max(clt), clbmsk = (1 << clb) - 1;
+            var clm = hMap(clt, clb, 1);
+            for (var i2 = 0; i2 < tl; ) {
+              var r = clm[bits(dat, pos, clbmsk)];
+              pos += r & 15;
+              var s = r >> 4;
+              if (s < 16) {
+                ldt[i2++] = s;
+              } else {
+                var c = 0, n = 0;
+                if (s == 16)
+                  n = 3 + bits(dat, pos, 3), pos += 2, c = ldt[i2 - 1];
+                else if (s == 17)
+                  n = 3 + bits(dat, pos, 7), pos += 3;
+                else if (s == 18)
+                  n = 11 + bits(dat, pos, 127), pos += 7;
+                while (n--)
+                  ldt[i2++] = c;
+              }
+            }
+            var lt = ldt.subarray(0, hLit), dt = ldt.subarray(hLit);
+            lbt = max(lt);
+            dbt = max(dt);
+            lm = hMap(lt, lbt, 1);
+            dm = hMap(dt, dbt, 1);
+          } else
+            err(1);
+          if (pos > tbts) {
+            if (noSt)
+              err(0);
+            break;
+          }
+        }
+        if (resize)
+          cbuf(bt + 131072);
+        var lms = (1 << lbt) - 1, dms = (1 << dbt) - 1;
+        var lpos = pos;
+        for (; ; lpos = pos) {
+          var c = lm[bits16(dat, pos) & lms], sym = c >> 4;
+          pos += c & 15;
+          if (pos > tbts) {
+            if (noSt)
+              err(0);
+            break;
+          }
+          if (!c)
+            err(2);
+          if (sym < 256)
+            buf[bt++] = sym;
+          else if (sym == 256) {
+            lpos = pos, lm = null;
+            break;
+          } else {
+            var add = sym - 254;
+            if (sym > 264) {
+              var i2 = sym - 257, b = fleb[i2];
+              add = bits(dat, pos, (1 << b) - 1) + fl[i2];
+              pos += b;
+            }
+            var d = dm[bits16(dat, pos) & dms], dsym = d >> 4;
+            if (!d)
+              err(3);
+            pos += d & 15;
+            var dt = fd[dsym];
+            if (dsym > 3) {
+              var b = fdeb[dsym];
+              dt += bits16(dat, pos) & (1 << b) - 1, pos += b;
+            }
+            if (pos > tbts) {
+              if (noSt)
+                err(0);
+              break;
+            }
+            if (resize)
+              cbuf(bt + 131072);
+            var end = bt + add;
+            if (bt < dt) {
+              var shift = dl - dt, dend = Math.min(dt, end);
+              if (shift + bt < 0)
+                err(3);
+              for (; bt < dend; ++bt)
+                buf[bt] = dict[shift + bt];
+            }
+            for (; bt < end; ++bt)
+              buf[bt] = buf[bt - dt];
+          }
+        }
+        st.l = lm, st.p = lpos, st.b = bt, st.f = final;
+        if (lm)
+          final = 1, st.m = lbt, st.d = dm, st.n = dbt;
+      } while (!final);
+      return bt != buf.length && noBuf ? slc(buf, 0, bt) : buf.subarray(0, bt);
+    };
+    wbits = function(d, p, v) {
+      v <<= p & 7;
+      var o = p / 8 | 0;
+      d[o] |= v;
+      d[o + 1] |= v >> 8;
+    };
+    wbits16 = function(d, p, v) {
+      v <<= p & 7;
+      var o = p / 8 | 0;
+      d[o] |= v;
+      d[o + 1] |= v >> 8;
+      d[o + 2] |= v >> 16;
+    };
+    hTree = function(d, mb) {
+      var t = [];
+      for (var i2 = 0; i2 < d.length; ++i2) {
+        if (d[i2])
+          t.push({ s: i2, f: d[i2] });
+      }
+      var s = t.length;
+      var t2 = t.slice();
+      if (!s)
+        return { t: et, l: 0 };
+      if (s == 1) {
+        var v = new u8(t[0].s + 1);
+        v[t[0].s] = 1;
+        return { t: v, l: 1 };
+      }
+      t.sort(function(a, b) {
+        return a.f - b.f;
+      });
+      t.push({ s: -1, f: 25001 });
+      var l = t[0], r = t[1], i0 = 0, i1 = 1, i22 = 2;
+      t[0] = { s: -1, f: l.f + r.f, l, r };
+      while (i1 != s - 1) {
+        l = t[t[i0].f < t[i22].f ? i0++ : i22++];
+        r = t[i0 != i1 && t[i0].f < t[i22].f ? i0++ : i22++];
+        t[i1++] = { s: -1, f: l.f + r.f, l, r };
+      }
+      var maxSym = t2[0].s;
+      for (var i2 = 1; i2 < s; ++i2) {
+        if (t2[i2].s > maxSym)
+          maxSym = t2[i2].s;
+      }
+      var tr = new u16(maxSym + 1);
+      var mbt = ln(t[i1 - 1], tr, 0);
+      if (mbt > mb) {
+        var i2 = 0, dt = 0;
+        var lft = mbt - mb, cst = 1 << lft;
+        t2.sort(function(a, b) {
+          return tr[b.s] - tr[a.s] || a.f - b.f;
+        });
+        for (; i2 < s; ++i2) {
+          var i2_1 = t2[i2].s;
+          if (tr[i2_1] > mb) {
+            dt += cst - (1 << mbt - tr[i2_1]);
+            tr[i2_1] = mb;
+          } else
+            break;
+        }
+        dt >>= lft;
+        while (dt > 0) {
+          var i2_2 = t2[i2].s;
+          if (tr[i2_2] < mb)
+            dt -= 1 << mb - tr[i2_2]++ - 1;
+          else
+            ++i2;
+        }
+        for (; i2 >= 0 && dt; --i2) {
+          var i2_3 = t2[i2].s;
+          if (tr[i2_3] == mb) {
+            --tr[i2_3];
+            ++dt;
+          }
+        }
+        mbt = mb;
+      }
+      return { t: new u8(tr), l: mbt };
+    };
+    ln = function(n, l, d) {
+      return n.s == -1 ? Math.max(ln(n.l, l, d + 1), ln(n.r, l, d + 1)) : l[n.s] = d;
+    };
+    lc = function(c) {
+      var s = c.length;
+      while (s && !c[--s])
+        ;
+      var cl = new u16(++s);
+      var cli = 0, cln = c[0], cls = 1;
+      var w = function(v) {
+        cl[cli++] = v;
+      };
+      for (var i2 = 1; i2 <= s; ++i2) {
+        if (c[i2] == cln && i2 != s)
+          ++cls;
+        else {
+          if (!cln && cls > 2) {
+            for (; cls > 138; cls -= 138)
+              w(32754);
+            if (cls > 2) {
+              w(cls > 10 ? cls - 11 << 5 | 28690 : cls - 3 << 5 | 12305);
+              cls = 0;
+            }
+          } else if (cls > 3) {
+            w(cln), --cls;
+            for (; cls > 6; cls -= 6)
+              w(8304);
+            if (cls > 2)
+              w(cls - 3 << 5 | 8208), cls = 0;
+          }
+          while (cls--)
+            w(cln);
+          cls = 1;
+          cln = c[i2];
+        }
+      }
+      return { c: cl.subarray(0, cli), n: s };
+    };
+    clen = function(cf, cl) {
+      var l = 0;
+      for (var i2 = 0; i2 < cl.length; ++i2)
+        l += cf[i2] * cl[i2];
+      return l;
+    };
+    wfblk = function(out, pos, dat) {
+      var s = dat.length;
+      var o = shft(pos + 2);
+      out[o] = s & 255;
+      out[o + 1] = s >> 8;
+      out[o + 2] = out[o] ^ 255;
+      out[o + 3] = out[o + 1] ^ 255;
+      for (var i2 = 0; i2 < s; ++i2)
+        out[o + i2 + 4] = dat[i2];
+      return (o + 4 + s) * 8;
+    };
+    wblk = function(dat, out, final, syms, lf, df, eb, li, bs, bl, p) {
+      wbits(out, p++, final);
+      ++lf[256];
+      var _a2 = hTree(lf, 15), dlt = _a2.t, mlb = _a2.l;
+      var _b2 = hTree(df, 15), ddt = _b2.t, mdb = _b2.l;
+      var _c = lc(dlt), lclt = _c.c, nlc = _c.n;
+      var _d = lc(ddt), lcdt = _d.c, ndc = _d.n;
+      var lcfreq = new u16(19);
+      for (var i2 = 0; i2 < lclt.length; ++i2)
+        ++lcfreq[lclt[i2] & 31];
+      for (var i2 = 0; i2 < lcdt.length; ++i2)
+        ++lcfreq[lcdt[i2] & 31];
+      var _e = hTree(lcfreq, 7), lct = _e.t, mlcb = _e.l;
+      var nlcc = 19;
+      for (; nlcc > 4 && !lct[clim[nlcc - 1]]; --nlcc)
+        ;
+      var flen = bl + 5 << 3;
+      var ftlen = clen(lf, flt) + clen(df, fdt) + eb;
+      var dtlen = clen(lf, dlt) + clen(df, ddt) + eb + 14 + 3 * nlcc + clen(lcfreq, lct) + 2 * lcfreq[16] + 3 * lcfreq[17] + 7 * lcfreq[18];
+      if (bs >= 0 && flen <= ftlen && flen <= dtlen)
+        return wfblk(out, p, dat.subarray(bs, bs + bl));
+      var lm, ll, dm, dl;
+      wbits(out, p, 1 + (dtlen < ftlen)), p += 2;
+      if (dtlen < ftlen) {
+        lm = hMap(dlt, mlb, 0), ll = dlt, dm = hMap(ddt, mdb, 0), dl = ddt;
+        var llm = hMap(lct, mlcb, 0);
+        wbits(out, p, nlc - 257);
+        wbits(out, p + 5, ndc - 1);
+        wbits(out, p + 10, nlcc - 4);
+        p += 14;
+        for (var i2 = 0; i2 < nlcc; ++i2)
+          wbits(out, p + 3 * i2, lct[clim[i2]]);
+        p += 3 * nlcc;
+        var lcts = [lclt, lcdt];
+        for (var it = 0; it < 2; ++it) {
+          var clct = lcts[it];
+          for (var i2 = 0; i2 < clct.length; ++i2) {
+            var len = clct[i2] & 31;
+            wbits(out, p, llm[len]), p += lct[len];
+            if (len > 15)
+              wbits(out, p, clct[i2] >> 5 & 127), p += clct[i2] >> 12;
+          }
+        }
+      } else {
+        lm = flm, ll = flt, dm = fdm, dl = fdt;
+      }
+      for (var i2 = 0; i2 < li; ++i2) {
+        var sym = syms[i2];
+        if (sym > 255) {
+          var len = sym >> 18 & 31;
+          wbits16(out, p, lm[len + 257]), p += ll[len + 257];
+          if (len > 7)
+            wbits(out, p, sym >> 23 & 31), p += fleb[len];
+          var dst = sym & 31;
+          wbits16(out, p, dm[dst]), p += dl[dst];
+          if (dst > 3)
+            wbits16(out, p, sym >> 5 & 8191), p += fdeb[dst];
+        } else {
+          wbits16(out, p, lm[sym]), p += ll[sym];
+        }
+      }
+      wbits16(out, p, lm[256]);
+      return p + ll[256];
+    };
+    deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
+    et = /* @__PURE__ */ new u8(0);
+    dflt = function(dat, lvl, plvl, pre, post, st) {
+      var s = st.z || dat.length;
+      var o = new u8(pre + s + 5 * (1 + Math.ceil(s / 7e3)) + post);
+      var w = o.subarray(pre, o.length - post);
+      var lst = st.l;
+      var pos = (st.r || 0) & 7;
+      if (lvl) {
+        if (pos)
+          w[0] = st.r >> 3;
+        var opt = deo[lvl - 1];
+        var n = opt >> 13, c = opt & 8191;
+        var msk_1 = (1 << plvl) - 1;
+        var prev = st.p || new u16(32768), head = st.h || new u16(msk_1 + 1);
+        var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
+        var hsh = function(i3) {
+          return (dat[i3] ^ dat[i3 + 1] << bs1_1 ^ dat[i3 + 2] << bs2_1) & msk_1;
+        };
+        var syms = new i32(25e3);
+        var lf = new u16(288), df = new u16(32);
+        var lc_1 = 0, eb = 0, i2 = st.i || 0, li = 0, wi = st.w || 0, bs = 0;
+        for (; i2 + 2 < s; ++i2) {
+          var hv = hsh(i2);
+          var imod = i2 & 32767, pimod = head[hv];
+          prev[imod] = pimod;
+          head[hv] = imod;
+          if (wi <= i2) {
+            var rem = s - i2;
+            if ((lc_1 > 7e3 || li > 24576) && (rem > 423 || !lst)) {
+              pos = wblk(dat, w, 0, syms, lf, df, eb, li, bs, i2 - bs, pos);
+              li = lc_1 = eb = 0, bs = i2;
+              for (var j = 0; j < 286; ++j)
+                lf[j] = 0;
+              for (var j = 0; j < 30; ++j)
+                df[j] = 0;
+            }
+            var l = 2, d = 0, ch_1 = c, dif = imod - pimod & 32767;
+            if (rem > 2 && hv == hsh(i2 - dif)) {
+              var maxn = Math.min(n, rem) - 1;
+              var maxd = Math.min(32767, i2);
+              var ml = Math.min(258, rem);
+              while (dif <= maxd && --ch_1 && imod != pimod) {
+                if (dat[i2 + l] == dat[i2 + l - dif]) {
+                  var nl = 0;
+                  for (; nl < ml && dat[i2 + nl] == dat[i2 + nl - dif]; ++nl)
+                    ;
+                  if (nl > l) {
+                    l = nl, d = dif;
+                    if (nl > maxn)
+                      break;
+                    var mmd = Math.min(dif, nl - 2);
+                    var md = 0;
+                    for (var j = 0; j < mmd; ++j) {
+                      var ti = i2 - dif + j & 32767;
+                      var pti = prev[ti];
+                      var cd = ti - pti & 32767;
+                      if (cd > md)
+                        md = cd, pimod = ti;
+                    }
+                  }
+                }
+                imod = pimod, pimod = prev[imod];
+                dif += imod - pimod & 32767;
+              }
+            }
+            if (d) {
+              syms[li++] = 268435456 | revfl[l] << 18 | revfd[d];
+              var lin = revfl[l] & 31, din = revfd[d] & 31;
+              eb += fleb[lin] + fdeb[din];
+              ++lf[257 + lin];
+              ++df[din];
+              wi = i2 + l;
+              ++lc_1;
+            } else {
+              syms[li++] = dat[i2];
+              ++lf[dat[i2]];
+            }
+          }
+        }
+        for (i2 = Math.max(i2, wi); i2 < s; ++i2) {
+          syms[li++] = dat[i2];
+          ++lf[dat[i2]];
+        }
+        pos = wblk(dat, w, lst, syms, lf, df, eb, li, bs, i2 - bs, pos);
+        if (!lst) {
+          st.r = pos & 7 | w[pos / 8 | 0] << 3;
+          pos -= 7;
+          st.h = head, st.p = prev, st.i = i2, st.w = wi;
+        }
+      } else {
+        for (var i2 = st.w || 0; i2 < s + lst; i2 += 65535) {
+          var e = i2 + 65535;
+          if (e >= s) {
+            w[pos / 8 | 0] = lst;
+            e = s;
+          }
+          pos = wfblk(w, pos + 1, dat.subarray(i2, e));
+        }
+        st.i = s;
+      }
+      return slc(o, 0, pre + shft(pos) + post);
+    };
+    crct = /* @__PURE__ */ (function() {
+      var t = new Int32Array(256);
+      for (var i2 = 0; i2 < 256; ++i2) {
+        var c = i2, k = 9;
+        while (--k)
+          c = (c & 1 && -306674912) ^ c >>> 1;
+        t[i2] = c;
+      }
+      return t;
+    })();
+    crc = function() {
+      var c = -1;
+      return {
+        p: function(d) {
+          var cr = c;
+          for (var i2 = 0; i2 < d.length; ++i2)
+            cr = crct[cr & 255 ^ d[i2]] ^ cr >>> 8;
+          c = cr;
+        },
+        d: function() {
+          return ~c;
+        }
+      };
+    };
+    dopt = function(dat, opt, pre, post, st) {
+      if (!st) {
+        st = { l: 1 };
+        if (opt.dictionary) {
+          var dict = opt.dictionary.subarray(-32768);
+          var newDat = new u8(dict.length + dat.length);
+          newDat.set(dict);
+          newDat.set(dat, dict.length);
+          dat = newDat;
+          st.w = dict.length;
+        }
+      }
+      return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
+    };
+    mrg = function(a, b) {
+      var o = {};
+      for (var k in a)
+        o[k] = a[k];
+      for (var k in b)
+        o[k] = b[k];
+      return o;
+    };
+    b2 = function(d, b) {
+      return d[b] | d[b + 1] << 8;
+    };
+    b4 = function(d, b) {
+      return (d[b] | d[b + 1] << 8 | d[b + 2] << 16 | d[b + 3] << 24) >>> 0;
+    };
+    b8 = function(d, b) {
+      return b4(d, b) + b4(d, b + 4) * 4294967296;
+    };
+    wbytes = function(d, b, v) {
+      for (; v; ++b)
+        d[b] = v, v >>>= 8;
+    };
+    fltn = function(d, p, t, o) {
+      for (var k in d) {
+        var val = d[k], n = p + k, op = o;
+        if (Array.isArray(val))
+          op = mrg(o, val[1]), val = val[0];
+        if (ArrayBuffer.isView(val))
+          t[n] = [val, op];
+        else {
+          t[n += "/"] = [new u8(0), op];
+          fltn(val, n, t, o);
+        }
+      }
+    };
+    te = typeof TextEncoder != "undefined" && /* @__PURE__ */ new TextEncoder();
+    td = typeof TextDecoder != "undefined" && /* @__PURE__ */ new TextDecoder();
+    tds = 0;
+    try {
+      td.decode(et, { stream: true });
+      tds = 1;
+    } catch (e) {
+    }
+    dutf8 = function(d) {
+      for (var r = "", i2 = 0; ; ) {
+        var c = d[i2++];
+        var eb = (c > 127) + (c > 223) + (c > 239);
+        if (i2 + eb > d.length)
+          return { s: r, r: slc(d, i2 - 1) };
+        if (!eb)
+          r += String.fromCharCode(c);
+        else if (eb == 3) {
+          c = ((c & 15) << 18 | (d[i2++] & 63) << 12 | (d[i2++] & 63) << 6 | d[i2++] & 63) - 65536, r += String.fromCharCode(55296 | c >> 10, 56320 | c & 1023);
+        } else if (eb & 1)
+          r += String.fromCharCode((c & 31) << 6 | d[i2++] & 63);
+        else
+          r += String.fromCharCode((c & 15) << 12 | (d[i2++] & 63) << 6 | d[i2++] & 63);
+      }
+    };
+    slzh = function(d, b) {
+      return b + 30 + b2(d, b + 26) + b2(d, b + 28);
+    };
+    zh = function(d, b, z) {
+      var fnl = b2(d, b + 28), efl = b2(d, b + 30), fn = strFromU8(d.subarray(b + 46, b + 46 + fnl), !(b2(d, b + 8) & 2048)), es = b + 46 + fnl;
+      var _a2 = z64hs(d, es, efl, z, b4(d, b + 20), b4(d, b + 24), b4(d, b + 42)), sc = _a2[0], su = _a2[1], off = _a2[2];
+      return [b2(d, b + 10), sc, su, fn, es + efl + b2(d, b + 32), off];
+    };
+    z64hs = function(d, b, l, z, sc, su, off) {
+      var nsc = sc == 4294967295, nsu = su == 4294967295, noff = off == 4294967295, e = b + l;
+      var nf = nsc + nsu + noff;
+      if (z && nf) {
+        for (; b + 4 < e; b += 4 + b2(d, b + 2)) {
+          if (b2(d, b) == 1) {
+            return [
+              nsc ? b8(d, b + 4 + 8 * nsu) : sc,
+              nsu ? b8(d, b + 4) : su,
+              noff ? b8(d, b + 4 + 8 * (nsu + nsc)) : off,
+              1
+            ];
+          }
+        }
+        if (z < 2)
+          err(13);
+      }
+      return [sc, su, off, 0];
+    };
+    exfl = function(ex) {
+      var le = 0;
+      if (ex) {
+        for (var k in ex) {
+          var l = ex[k].length;
+          if (l > 65535)
+            err(9);
+          le += l + 4;
+        }
+      }
+      return le;
+    };
+    wzh = function(d, b, f, fn, u, c, ce, co) {
+      var fl2 = fn.length, ex = f.extra, col = co && co.length;
+      var exl = exfl(ex);
+      wbytes(d, b, ce != null ? 33639248 : 67324752), b += 4;
+      if (ce != null)
+        d[b++] = 20, d[b++] = f.os;
+      d[b] = 20, b += 2;
+      d[b++] = f.flag << 1 | (c < 0 && 8), d[b++] = u && 8;
+      d[b++] = f.compression & 255, d[b++] = f.compression >> 8;
+      var dt = new Date(f.mtime == null ? Date.now() : f.mtime), y = dt.getFullYear() - 1980;
+      if (y < 0 || y > 119)
+        err(10);
+      wbytes(d, b, y << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b += 4;
+      if (c != -1) {
+        wbytes(d, b, f.crc);
+        wbytes(d, b + 4, c < 0 ? -c - 2 : c);
+        wbytes(d, b + 8, f.size);
+      }
+      wbytes(d, b + 12, fl2);
+      wbytes(d, b + 14, exl), b += 16;
+      if (ce != null) {
+        wbytes(d, b, col);
+        wbytes(d, b + 6, f.attrs);
+        wbytes(d, b + 10, ce), b += 14;
+      }
+      d.set(fn, b);
+      b += fl2;
+      if (exl) {
+        for (var k in ex) {
+          var exf = ex[k], l = exf.length;
+          wbytes(d, b, +k);
+          wbytes(d, b + 2, l);
+          d.set(exf, b + 4), b += 4 + l;
+        }
+      }
+      if (col)
+        d.set(co, b), b += col;
+      return b;
+    };
+    wzf = function(o, b, c, d, e) {
+      wbytes(o, b, 101010256);
+      wbytes(o, b + 8, c);
+      wbytes(o, b + 10, c);
+      wbytes(o, b + 12, d);
+      wbytes(o, b + 16, e);
+    };
+  }
+});
+
+// packages/runtime/src/engine/lip-sync.ts
+function parseLipSyncSettings(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("lipSync: expected an object");
+  const raw = input, settings = {};
+  for (const key of ["granularity", "openness", "closeSpeed"]) {
+    const value = raw[key];
+    if (value === void 0) continue;
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1)
+      throw new RangeError(`lipSync.${key}: expected 0\u20131`);
+    settings[key] = value;
+  }
+  if (raw.preset !== void 0) {
+    if (!["calm", "default", "lively", "subtle", "big", "custom"].includes(raw.preset))
+      throw new RangeError("lipSync.preset: expected calm, default, lively, subtle, big or custom");
+    settings.preset = raw.preset;
+  }
+  return settings;
+}
+var init_lip_sync = __esm({
+  "packages/runtime/src/engine/lip-sync.ts"() {
+  }
+});
+
+// packages/runtime/src/engine/head-outline.js
+var init_head_outline = __esm({
+  "packages/runtime/src/engine/head-outline.js"() {
+  }
+});
+
+// packages/runtime/src/engine/legs.js
+var LEG_DEFAULTS;
+var init_legs = __esm({
+  "packages/runtime/src/engine/legs.js"() {
+    init_head_outline();
+    LEG_DEFAULTS = Object.freeze({ spine: 0.7, bob: 2, twist: 0 });
+  }
+});
+
+// packages/runtime/src/engine/arms.js
+var ARM_DEFAULTS;
+var init_arms = __esm({
+  "packages/runtime/src/engine/arms.js"() {
+    ARM_DEFAULTS = Object.freeze({ swing: 4, bend: 6, inward: 0.4 });
+  }
+});
+
+// packages/runtime/src/engine/rig.js
+var PARAMS;
+var init_rig = __esm({
+  "packages/runtime/src/engine/rig.js"() {
+    init_legs();
+    init_head_outline();
+    init_arms();
+    PARAMS = [
+      { id: "angleX", label: "Face angle X", min: -30, max: 30, def: 0, group: "Head and body" },
+      { id: "angleY", label: "Face angle Y", min: -30, max: 30, def: 0, group: "Head and body" },
+      { id: "angleZ", label: "Face roll", min: -30, max: 30, def: 0, group: "Head and body" },
+      { id: "bodyAngleX", label: "Body angle X", min: -10, max: 10, def: 0, group: "Head and body" },
+      { id: "bodyAngleZ", label: "Body roll", min: -10, max: 10, def: 0, group: "Head and body" },
+      { id: "breath", label: "Breath", min: 0, max: 1, def: 0, group: "Head and body" },
+      { id: "eyeLOpen", label: "Left eye open", min: 0, max: 1.25, def: 1, group: "Eyes and brows" },
+      { id: "eyeROpen", label: "Right eye open", min: 0, max: 1.25, def: 1, group: "Eyes and brows" },
+      { id: "eyeSmile", label: "Eye smile", min: 0, max: 1, def: 0, group: "Eyes and brows" },
+      { id: "gazeX", label: "Gaze X", min: -1, max: 1, def: 0, group: "Eyes and brows" },
+      { id: "gazeY", label: "Gaze Y", min: -1, max: 1, def: 0, group: "Eyes and brows" },
+      { id: "browY", label: "Brow Y", min: -1, max: 1, def: 0, group: "Eyes and brows" },
+      { id: "browAngle", label: "Brow angle", min: -1, max: 1, def: 0, group: "Eyes and brows" },
+      { id: "mouthOpen", label: "Mouth open", min: 0, max: 1, def: 0, group: "Mouth and cheeks" },
+      { id: "mouthForm", label: "Mouth form (i to o)", min: -1, max: 1, def: 0, group: "Mouth and cheeks" },
+      { id: "blush", label: "Blush", min: 0, max: 1, def: 0, group: "Mouth and cheeks" },
+      { id: "armAngle", label: "Arm angle", min: -10, max: 10, def: 0, group: "Hand" },
+      { id: "handAngle", label: "Wrist angle", min: -10, max: 10, def: 0, group: "Hand" },
+      { id: "fingerTap", label: "Finger tap", min: 0, max: 1, def: 0, group: "Hand" },
+      { id: "weightShift", label: "Weight shift", min: -1, max: 1, def: 0, group: "Legs" },
+      ...["L", "R"].flatMap((side) => [
+        { id: `armSwing${side}`, label: `Arm swing ${side}`, min: -1, max: 1, def: 0, group: "Arms" },
+        { id: `elbowBend${side}`, label: `Elbow bend ${side}`, min: 0, max: 1, def: 0, group: "Arms" }
+      ])
+    ];
+  }
+});
+
+// packages/runtime/src/engine/motions.js
+var MOTIONS, IDLE_MOTIONS;
+var init_motions = __esm({
+  "packages/runtime/src/engine/motions.js"() {
+    MOTIONS = {
+      nod: {
+        label: "Nod",
+        dur: 1.7,
+        tracks: {
+          angleY: [[0, 0], [0.32, -13], [0.62, 2], [0.95, -9], [1.3, 1], [1.7, 0]],
+          angleZ: [[0, 0], [0.4, -2], [1, -1], [1.7, 0]],
+          bodyAngleX: [[0, 0], [0.5, -1.5], [1.7, 0]],
+          eyeSmile: [[0, 0], [0.3, 0.45], [1.3, 0.45], [1.7, 0]],
+          eyeOpen: [[0, 1], [0.3, 0.72], [1.3, 0.72], [1.7, 1]],
+          mouthOpen: [[0, 0], [0.3, 0.12], [1.3, 0.12], [1.7, 0]],
+          mouthForm: [[0, 0], [0.3, -0.6], [1.7, -0.3]]
+        }
+      },
+      tilt: {
+        label: "Head tilt",
+        dur: 2.6,
+        tracks: {
+          angleZ: [[0, 0], [0.55, 17], [2, 15], [2.6, 0]],
+          angleX: [[0, 0], [0.6, 8], [2, 7], [2.6, 0]],
+          angleY: [[0, 0], [0.6, 4], [2.6, 0]],
+          bodyAngleZ: [[0, 0], [0.8, 3], [2, 3], [2.6, 0]],
+          gazeX: [[0, 0], [0.4, 0.5], [2.1, 0.4], [2.6, 0]],
+          gazeY: [[0, 0], [0.4, 0.35], [2.1, 0.3], [2.6, 0]],
+          browAngle: [[0, 0], [0.5, -0.7], [2.1, -0.6], [2.6, 0]],
+          browY: [[0, 0], [0.5, 0.35], [2.1, 0.3], [2.6, 0]]
+          // closed mouth: a barely open round mouth read as a squashed blob
+        }
+      },
+      think: {
+        label: "Thinking",
+        dur: 3.6,
+        tracks: {
+          angleX: [[0, 0], [0.7, -11], [3, -9], [3.6, 0]],
+          angleY: [[0, 0], [0.7, 9], [3, 8], [3.6, 0]],
+          angleZ: [[0, 0], [0.8, 6], [3, 5], [3.6, 0]],
+          gazeX: [[0, 0], [0.35, -0.8], [3.1, -0.7], [3.6, 0]],
+          gazeY: [[0, 0], [0.35, 0.7], [3.1, 0.6], [3.6, 0]],
+          handAngle: [[0, 0], [0.6, 3], [3, 3], [3.6, 0]],
+          fingerTap: [
+            [0, 0],
+            [0.9, 0],
+            [1.05, 1],
+            [1.2, 0],
+            [1.4, 1],
+            [1.55, 0],
+            [1.75, 1],
+            [1.9, 0],
+            [2.3, 0],
+            [2.45, 1],
+            [2.6, 0],
+            [3.6, 0]
+          ],
+          browY: [[0, 0], [0.6, 0.25], [3, 0.2], [3.6, 0]],
+          browAngle: [[0, 0], [0.6, -0.3], [3, -0.3], [3.6, 0]],
+          mouthForm: [[0, 0], [0.6, 0.4], [3.6, 0]]
+        }
+      },
+      giggle: {
+        label: "Chuckle",
+        dur: 2.2,
+        tracks: {
+          eyeOpen: [[0, 1], [0.2, 0], [1.8, 0], [2.2, 1]],
+          eyeSmile: [[0, 0], [0.2, 1], [1.8, 1], [2.2, 0]],
+          mouthOpen: [[0, 0], [0.2, 0.5], [0.45, 0.32], [0.7, 0.55], [0.95, 0.34], [1.2, 0.5], [1.8, 0.3], [2.1, 0]],
+          mouthForm: [[0, 0], [0.2, -0.8], [2.2, -0.2]],
+          blush: [[0, 0], [0.3, 0.7], [1.8, 0.7], [2.2, 0.1]],
+          angleY: [[0, 0], [0.2, -5], [0.45, -1], [0.7, -6], [0.95, -2], [1.2, -5], [1.6, -2], [2.2, 0]],
+          angleZ: [[0, 0], [0.3, -6], [1.8, -5], [2.2, 0]],
+          bodyAngleZ: [[0, 0], [0.25, 2], [0.5, -1], [0.75, 2], [1, -1], [1.3, 1.5], [2.2, 0]],
+          browY: [[0, 0], [0.3, 0.3], [1.8, 0.3], [2.2, 0]]
+        }
+      },
+      surprise: {
+        label: "Surprise",
+        dur: 2,
+        tracks: {
+          angleY: [[0, 0], [0.12, 10], [0.5, 6], [1.5, 5], [2, 0]],
+          angleX: [[0, 0], [0.12, -4], [2, 0]],
+          bodyAngleX: [[0, 0], [0.15, -4], [1.5, -3], [2, 0]],
+          eyeOpen: [[0, 1], [0.1, 1.25], [1.5, 1.2], [2, 1]],
+          browY: [[0, 0], [0.1, 1], [1.5, 0.9], [2, 0]],
+          mouthOpen: [[0, 0], [0.12, 0.6], [1.4, 0.45], [2, 0]],
+          mouthForm: [[0, 0], [0.12, 0.6], [1.5, 0.55], [2, 0]],
+          // o
+          armAngle: [[0, 0], [0.15, -4], [1.5, -3], [2, 0]]
+        }
+      },
+      shy: {
+        label: "Shy",
+        dur: 3.2,
+        tracks: {
+          angleX: [[0, 0], [0.6, 14], [2.6, 12], [3.2, 0]],
+          angleY: [[0, 0], [0.6, -9], [2.6, -8], [3.2, 0]],
+          angleZ: [[0, 0], [0.7, -8], [2.6, -7], [3.2, 0]],
+          gazeX: [[0, 0], [0.3, 0.8], [1.6, 0.8], [1.9, -0.3], [2.2, 0.8], [2.8, 0.6], [3.2, 0]],
+          gazeY: [[0, 0], [0.3, -0.5], [2.8, -0.4], [3.2, 0]],
+          eyeOpen: [[0, 1], [0.5, 0.75], [2.7, 0.75], [3.2, 1]],
+          eyeSmile: [[0, 0], [0.5, 0.5], [2.7, 0.5], [3.2, 0]],
+          blush: [[0, 0], [0.8, 1], [2.7, 1], [3.2, 0]],
+          browAngle: [[0, 0], [0.5, -0.6], [2.7, -0.5], [3.2, 0]],
+          mouthForm: [[0, 0], [0.5, -0.4], [3.2, 0]],
+          handAngle: [[0, 0], [0.8, 4], [2.6, 4], [3.2, 0]]
+        }
+      },
+      no: {
+        label: "Shake head",
+        dur: 1.9,
+        tracks: {
+          angleX: [[0, 0], [0.2, 13], [0.45, -13], [0.7, 12], [0.95, -10], [1.2, 5], [1.5, 0]],
+          angleY: [[0, 0], [0.2, -3], [1.3, -3], [1.9, 0]],
+          bodyAngleX: [[0, 0], [0.3, 1.5], [0.6, -1.5], [0.9, 1], [1.3, 0]],
+          eyeOpen: [[0, 1], [0.15, 0], [1.4, 0], [1.9, 1]],
+          eyeSmile: [[0, 0], [0.15, 1], [1.4, 1], [1.9, 0]],
+          // closed mouth while shaking the head
+          browAngle: [[0, 0], [0.2, -0.5], [1.4, -0.5], [1.9, 0]]
+        }
+      },
+      wink: {
+        label: "Wink",
+        dur: 2,
+        tracks: {
+          angleZ: [[0, 0], [0.35, -13], [1.5, -12], [2, 0]],
+          angleX: [[0, 0], [0.35, 9], [1.5, 8], [2, 0]],
+          bodyAngleZ: [[0, 0], [0.5, -2], [1.5, -2], [2, 0]],
+          eyeOpenL: [[0, 1], [0.25, 1], [0.4, 0], [1.4, 0], [1.6, 1]],
+          eyeSmileL: [[0, 0], [0.3, 1], [1.5, 1], [1.7, 0]],
+          mouthOpen: [[0, 0], [2, 0]],
+          // wink with a closed smile
+          mouthForm: [[0, 0], [0.35, -0.8], [2, 0]],
+          blush: [[0, 0], [0.4, 0.5], [1.6, 0.5], [2, 0]]
+        }
+      },
+      greet: {
+        label: "Greeting",
+        dur: 2.6,
+        tracks: {
+          angleY: [[0, 0], [0.7, -18], [1.2, -17], [1.9, 2], [2.6, 0]],
+          bodyAngleX: [[0, 0], [0.8, 2], [1.8, 0]],
+          bodyAngleZ: [[0, 0], [0.8, 1.5], [2, 0]],
+          armAngle: [[0, 0], [0.8, 3], [2, 0]],
+          eyeOpen: [[0, 1], [0.5, 0], [1.4, 0], [1.8, 1]],
+          eyeSmile: [[0, 0], [0.5, 1], [1.6, 1], [2.3, 0.4], [2.6, 0]],
+          mouthOpen: [[0, 0], [1.6, 0], [1.8, 0.3], [2.3, 0.2], [2.6, 0]],
+          mouthForm: [[0, 0], [1.6, -0.8], [2.6, -0.3]],
+          blush: [[0, 0], [1.6, 0.3], [2.6, 0]]
+        }
+      }
+    };
+    IDLE_MOTIONS = {
+      lookAround: {
+        label: "Look around",
+        dur: 5.2,
+        idle: true,
+        tracks: {
+          gazeX: [[0, 0], [0.25, -0.85], [1.5, -0.8], [1.8, 0.1], [2.1, 0.85], [3.4, 0.8], [3.7, 0], [5.2, 0]],
+          gazeY: [[0, 0], [0.25, 0.15], [1.8, 0.25], [2.1, 0.1], [3.7, 0], [5.2, 0]],
+          angleX: [[0, 0], [0.7, -20], [1.6, -18], [2.5, 19], [3.5, 17], [4.4, 0], [5.2, 0]],
+          angleY: [[0, 0], [0.7, 3], [1.8, 5], [2.5, 3], [4.4, 0]],
+          angleZ: [[0, 0], [0.8, 4], [1.8, 0], [2.6, -4], [4.4, 0]],
+          bodyAngleX: [[0, 0], [1, -4], [2.8, 4], [4.6, 0]],
+          bodyAngleZ: [[0, 0], [1, 1.5], [2.8, -1.5], [4.6, 0]],
+          handAngle: [[0, 0], [1, -2], [2.8, 2], [4.6, 0]],
+          browY: [[0, 0], [0.5, 0.35], [3.6, 0.3], [4.4, 0]],
+          // curious: a quick inhale, held while looking, let out at the end
+          breath: [[0, 0.2], [0.6, 0.85], [3.6, 0.7], [4.6, 0], [5.2, 0.1]]
+        }
+      },
+      glance: {
+        label: "Side glance",
+        dur: 4.6,
+        idle: true,
+        tracks: {
+          gazeX: [[0, 0], [0.18, 0.9], [2.6, 0.85], [2.9, 0.15], [3.2, 0], [4.6, 0]],
+          gazeY: [[0, 0], [0.18, 0.4], [2.6, 0.35], [3.2, 0]],
+          angleX: [[0, 0], [0.6, 13], [2.6, 11], [3.6, 0]],
+          angleY: [[0, 0], [0.6, 6], [2.6, 5], [3.6, 0]],
+          angleZ: [[0, 0], [0.7, -5], [2.6, -4], [3.6, 0]],
+          bodyAngleX: [[0, 0], [1, 2.5], [2.8, 2], [4, 0]],
+          eyeOpen: [[0, 1], [0.3, 1.06], [2.5, 1.05], [2.8, 0.85], [3.4, 1]],
+          browY: [[0, 0], [0.4, 0.4], [2.5, 0.35], [3.4, 0]],
+          browAngle: [[0, 0], [0.4, -0.2], [2.5, -0.2], [3.4, 0]],
+          breath: [[0, 0], [0.5, 0.6], [2.6, 0.55], [3.8, 0], [4.6, 0.3]]
+        }
+      },
+      sway: {
+        label: "Sway",
+        dur: 7,
+        idle: true,
+        tracks: {
+          bodyAngleZ: [[0, 0], [1.6, 6], [3.4, -6], [5.2, 5], [7, 0]],
+          bodyAngleX: [[0, 0], [1.6, 3], [3.4, -3], [5.2, 2.5], [7, 0]],
+          angleZ: [[0, 0], [1.8, -10], [3.6, 10], [5.4, -8], [7, 0]],
+          angleX: [[0, 0], [1.8, 6], [3.6, -6], [5.4, 5], [7, 0]],
+          angleY: [[0, 0], [0.9, 3], [1.8, 0], [2.7, 3], [3.6, 0], [4.5, 3], [5.4, 0], [7, 0]],
+          armAngle: [[0, 0], [1.6, 3], [3.4, -3], [5.2, 2], [7, 0]],
+          handAngle: [[0, 0], [1.8, -4], [3.6, 4], [5.4, -3], [7, 0]],
+          gazeX: [[0, 0], [1.8, -0.3], [3.6, 0.3], [5.4, -0.2], [7, 0]],
+          eyeOpen: [[0, 1], [0.8, 0.82], [6.2, 0.82], [7, 1]],
+          eyeSmile: [[0, 0], [0.8, 0.35], [6.2, 0.35], [7, 0]],
+          // slow, even breaths in time with the sway
+          breath: [[0, 0], [0.9, 1], [1.8, 0], [2.7, 1], [3.6, 0], [4.5, 1], [5.4, 0], [6.3, 0.8], [7, 0]]
+        }
+      },
+      sigh: {
+        label: "Sigh",
+        dur: 5.6,
+        idle: true,
+        tracks: {
+          breath: [[0, 0], [1.3, 1.25], [1.9, 1.25], [3.6, 0], [5.6, 0]],
+          angleY: [[0, 0], [1.3, 9], [1.9, 9], [3.3, -9], [4.6, -6], [5.6, 0]],
+          angleZ: [[0, 0], [1.3, -3], [3.3, 5], [5.6, 0]],
+          bodyAngleX: [[0, 0], [1.3, -2.5], [3.3, 2.5], [5.6, 0]],
+          bodyAngleZ: [[0, 0], [1.9, 1], [3.3, -1.5], [5.6, 0]],
+          armAngle: [[0, 0], [1.3, -2.5], [3.3, 2], [5.6, 0]],
+          gazeY: [[0, 0], [1.2, 0.4], [2, 0.3], [3.2, -0.4], [4.8, -0.2], [5.6, 0]],
+          eyeOpen: [[0, 1], [1, 0.95], [1.9, 0.6], [3.4, 0.6], [4.6, 0.78], [5.6, 1]],
+          browY: [[0, 0], [1.3, 0.35], [3.2, -0.2], [5.6, 0]],
+          browAngle: [[0, 0], [1.9, -0.4], [4.6, -0.35], [5.6, 0]]
+        }
+      },
+      doze: {
+        label: "Drowsy",
+        dur: 7.2,
+        idle: true,
+        tracks: {
+          eyeOpen: [[0, 1], [1.8, 0.78], [3.2, 0.62], [4.5, 0.55], [4.75, 1.1], [5.6, 1.05], [7.2, 1]],
+          angleY: [[0, 0], [1.8, -6], [3.2, -9], [4.5, -17], [4.75, 5], [5.6, 2], [7.2, 0]],
+          angleZ: [[0, 0], [2, 4], [4.5, 10], [4.75, -2], [7.2, 0]],
+          angleX: [[0, 0], [4.5, -4], [4.75, 3], [5.4, -6], [6.2, 5], [7.2, 0]],
+          bodyAngleZ: [[0, 0], [4.5, 3], [4.8, -2], [7.2, 0]],
+          bodyAngleX: [[0, 0], [4.5, 2], [4.8, -1.5], [7.2, 0]],
+          armAngle: [[0, 0], [4.5, 3], [4.8, -2], [7.2, 0]],
+          handAngle: [[0, 0], [4.5, 5], [4.8, -1], [7.2, 0]],
+          gazeY: [[0, 0], [4.5, -0.4], [4.75, 0.2], [7.2, 0]],
+          gazeX: [[0, 0], [4.8, 0], [5.3, -0.6], [6.1, 0.6], [6.8, 0]],
+          browY: [[0, 0], [4.5, -0.35], [4.75, 0.8], [5.8, 0.3], [7.2, 0]],
+          // long, slow, deepening breaths; a sharp inhale on waking
+          breath: [[0, 0], [1.1, 0.7], [2.6, 0], [3.8, 0.6], [4.5, 0.2], [4.8, 1.1], [6, 0.2], [7.2, 0]]
+        }
+      },
+      stretch: {
+        label: "Stretch",
+        dur: 6.2,
+        idle: true,
+        tracks: {
+          angleZ: [[0, 0], [1.3, -22], [2.3, -21], [3.8, 20], [4.8, 19], [6.2, 0]],
+          angleY: [[0, 0], [1.3, 5], [2.3, 7], [3.1, -3], [3.8, 5], [4.8, 6], [6.2, 0]],
+          angleX: [[0, 0], [1.3, -5], [3.8, 5], [6.2, 0]],
+          bodyAngleZ: [[0, 0], [1.3, 4], [3.8, -4], [6.2, 0]],
+          bodyAngleX: [[0, 0], [1.3, -2], [3.8, 2], [6.2, 0]],
+          armAngle: [[0, 0], [1.3, 2], [3.8, -2], [6.2, 0]],
+          eyeOpen: [[0, 1], [0.8, 0.62], [4.9, 0.62], [5.6, 1]],
+          browAngle: [[0, 0], [1, -0.3], [4.9, -0.3], [5.8, 0]],
+          breath: [[0, 0], [1.3, 1.1], [2.3, 0.9], [3.1, 0.2], [3.8, 1.1], [4.8, 0.9], [6.2, 0]]
+        }
+      },
+      lean: {
+        label: "Peek",
+        dur: 4.8,
+        idle: true,
+        tracks: {
+          bodyAngleX: [[0, 0], [0.9, 6], [3.4, 6], [4.4, 0]],
+          bodyAngleZ: [[0, 0], [0.9, -3], [3.4, -3], [4.4, 0]],
+          angleX: [[0, 0], [0.9, 9], [2, 7], [2.6, 10], [3.4, 8], [4.4, 0]],
+          angleY: [[0, 0], [0.9, -6], [3.4, -5], [4.4, 0]],
+          angleZ: [[0, 0], [0.9, 10], [2.2, 12], [3.4, 9], [4.4, 0]],
+          armAngle: [[0, 0], [0.9, -3], [3.4, -3], [4.4, 0]],
+          handAngle: [[0, 0], [0.9, 3], [3.4, 3], [4.4, 0]],
+          gazeY: [[0, 0], [0.6, 0.45], [3.4, 0.4], [4.2, 0]],
+          gazeX: [[0, 0], [1.5, 0], [1.8, -0.3], [2.3, 0.2], [2.8, 0], [4.2, 0]],
+          eyeOpen: [[0, 1], [0.6, 1.1], [3.4, 1.08], [4.2, 1]],
+          browY: [[0, 0], [0.6, 0.45], [3.4, 0.4], [4.2, 0]],
+          browAngle: [[0, 0], [0.6, -0.3], [3.4, -0.3], [4.2, 0]],
+          blush: [[0, 0], [1.2, 0.25], [3.4, 0.25], [4.4, 0]],
+          breath: [[0, 0], [0.8, 0.8], [3.4, 0.6], [4.4, 0], [4.8, 0.2]]
+        }
+      },
+      hum: {
+        label: "Listen",
+        dur: 5.6,
+        idle: true,
+        tracks: {
+          angleY: [[0, 0], [0.45, -5], [0.9, 2], [1.35, -5], [1.8, 2], [2.25, -5], [2.7, 2], [3.15, -5], [3.6, 2], [4.05, -4], [4.8, 0]],
+          angleZ: [[0, 0], [0.9, 8], [1.8, -8], [2.7, 8], [3.6, -8], [4.6, 0]],
+          angleX: [[0, 0], [0.9, 4], [1.8, -4], [2.7, 4], [3.6, -4], [4.6, 0]],
+          bodyAngleZ: [[0, 0], [0.9, -3], [1.8, 3], [2.7, -3], [3.6, 3], [4.6, 0]],
+          bodyAngleX: [[0, 0], [1.8, 2], [3.6, -2], [4.8, 0]],
+          handAngle: [[0, 0], [0.9, 3], [1.8, -3], [2.7, 3], [3.6, -3], [4.6, 0]],
+          fingerTap: [[0, 0], [0.45, 1], [0.9, 0], [1.35, 1], [1.8, 0], [2.25, 1], [2.7, 0], [3.15, 1], [3.6, 0], [5.6, 0]],
+          gazeX: [[0, 0], [0.9, 0.3], [1.8, -0.3], [2.7, 0.3], [3.6, -0.3], [4.6, 0]],
+          eyeOpen: [[0, 1], [0.4, 0.72], [4.6, 0.72], [5.3, 1]],
+          eyeSmile: [[0, 0], [0.4, 0.55], [4.6, 0.55], [5.3, 0]],
+          blush: [[0, 0], [0.8, 0.3], [4.6, 0.3], [5.6, 0]],
+          browY: [[0, 0], [0.5, 0.25], [4.6, 0.25], [5.4, 0]],
+          breath: [[0, 0], [0.9, 0.9], [1.8, 0.2], [2.7, 0.9], [3.6, 0.2], [4.6, 0.8], [5.6, 0]]
+        }
+      },
+      tap: {
+        label: "Tap",
+        dur: 5,
+        idle: true,
+        tracks: {
+          gazeX: [[0, 0], [0.3, -0.6], [2.2, -0.5], [2.5, -0.1], [2.8, -0.6], [4.2, -0.5], [4.7, 0]],
+          gazeY: [[0, 0], [0.3, 0.55], [4.2, 0.5], [4.7, 0]],
+          angleX: [[0, 0], [0.8, -11], [2.4, -9], [3, -12], [4.2, -10], [5, 0]],
+          angleY: [[0, 0], [0.8, 8], [4.2, 7], [5, 0]],
+          angleZ: [[0, 0], [0.8, 6], [2.4, 4], [3, 7], [4.2, 5], [5, 0]],
+          bodyAngleX: [[0, 0], [1, -2], [4.2, -2], [5, 0]],
+          handAngle: [[0, 0], [0.8, 3], [4.2, 3], [5, 0]],
+          fingerTap: [
+            [0, 0],
+            [0.9, 0],
+            [1.05, 1],
+            [1.2, 0],
+            [1.4, 1],
+            [1.55, 0],
+            [1.75, 1],
+            [1.9, 0],
+            [2.6, 0],
+            [2.75, 1],
+            [2.9, 0],
+            [3.1, 1],
+            [3.25, 0],
+            [5, 0]
+          ],
+          browY: [[0, 0], [0.6, 0.3], [4.2, 0.25], [5, 0]],
+          browAngle: [[0, 0], [0.6, -0.35], [4.2, -0.3], [5, 0]],
+          eyeOpen: [[0, 1], [0.6, 0.9], [4.2, 0.9], [5, 1]],
+          breath: [[0, 0], [0.8, 0.7], [2.2, 0.4], [3.2, 0.8], [4.4, 0], [5, 0.2]]
+        }
+      },
+      readNote: {
+        label: "Read script",
+        dur: 2.6,
+        idle: true,
+        tracks: {
+          // a quick look down at the notes on the desk and back to the camera
+          gazeY: [[0, 0], [0.2, -0.85], [1.5, -0.8], [1.75, 0], [2.6, 0]],
+          gazeX: [[0, 0], [0.2, -0.15], [1.5, -0.1], [1.75, 0]],
+          angleY: [[0, 0], [0.45, -9], [1.5, -8], [2, 1], [2.6, 0]],
+          angleZ: [[0, 0], [0.5, 2], [1.6, 2], [2.6, 0]],
+          eyeOpen: [[0, 1], [0.3, 0.78], [1.5, 0.78], [1.75, 1]],
+          breath: [[0, 0.3], [0.8, 0.5], [1.8, 0.2], [2.6, 0.4]]
+        }
+      },
+      waiting: {
+        label: "Fidget",
+        dur: 6.4,
+        idle: true,
+        tracks: {
+          // shifts her weight, checks the viewer, looks away, shifts back
+          bodyAngleZ: [[0, 0], [0.9, 5], [2.4, 4], [3.3, -5], [5.2, -4], [6.4, 0]],
+          bodyAngleX: [[0, 0], [0.9, 3], [3.3, -3], [5.2, -2], [6.4, 0]],
+          angleZ: [[0, 0], [1, -6], [2.4, -4], [3.4, 6], [5.2, 5], [6.4, 0]],
+          angleX: [[0, 0], [1.2, -8], [2.2, 2], [3.6, 12], [5, 10], [6.2, 0]],
+          angleY: [[0, 0], [1.2, -3], [2.2, 2], [3.6, -2], [6.2, 0]],
+          armAngle: [[0, 0], [0.9, 3], [3.3, -3], [5.2, -2], [6.4, 0]],
+          handAngle: [[0, 0], [1.2, 3], [3.4, -3], [6.4, 0]],
+          fingerTap: [[0, 0], [4.2, 0], [4.35, 1], [4.5, 0], [4.7, 1], [4.85, 0], [6.4, 0]],
+          gazeX: [[0, 0], [0.9, -0.7], [1.9, -0.6], [2.1, 0], [2.7, 0], [2.9, 0.8], [5, 0.7], [5.4, 0], [6.4, 0]],
+          gazeY: [[0, 0], [0.9, -0.2], [2.1, 0], [2.9, 0.3], [5.4, 0]],
+          eyeOpen: [[0, 1], [2, 1], [2.2, 1.06], [2.8, 1.05], [3.1, 0.85], [5.4, 0.85], [6.2, 1]],
+          browAngle: [[0, 0], [0.9, -0.35], [2, -0.35], [2.3, 0], [3.1, -0.4], [5.4, -0.35], [6.4, 0]],
+          browY: [[0, 0], [2.2, 0.4], [2.8, 0.35], [3.2, 0], [6.4, 0]],
+          breath: [[0, 0.3], [0.9, 0.8], [2, 0.3], [2.6, 0.9], [3.4, 0.2], [4.4, 0.8], [5.6, 0], [6.4, 0.2]]
+        }
+      },
+      spaceOut: {
+        label: "Daydream",
+        dur: 7.4,
+        idle: true,
+        tracks: {
+          // gaze drifts up and away, breaths get slow and long, one slow blink
+          gazeX: [[0, 0], [1.4, -0.55], [4.8, -0.6], [5.6, 0.1], [7, 0]],
+          gazeY: [[0, 0], [1.4, 0.6], [4.8, 0.55], [5.6, 0], [7, 0]],
+          angleX: [[0, 0], [2, -9], [4.8, -10], [6, 2], [7.4, 0]],
+          angleY: [[0, 0], [2, 7], [4.8, 8], [6, -2], [7.4, 0]],
+          angleZ: [[0, 0], [2, 9], [4.8, 11], [6, 2], [7.4, 0]],
+          bodyAngleZ: [[0, 0], [2.2, 3], [4.8, 3.5], [6.4, 0]],
+          bodyAngleX: [[0, 0], [2.2, -2], [4.8, -2], [6.4, 0]],
+          handAngle: [[0, 0], [2.2, 4], [4.8, 5], [6.4, 0]],
+          armAngle: [[0, 0], [2.2, 2], [4.8, 2], [6.4, 0]],
+          eyeOpen: [[0, 1], [1.4, 0.8], [3, 0.8], [3.35, 0.56], [3.8, 0.8], [4.8, 0.8], [5.6, 1.04], [6.4, 1]],
+          browY: [[0, 0], [1.6, 0.15], [4.8, 0.15], [5.6, 0.35], [6.6, 0]],
+          breath: [[0, 0], [1.6, 0.9], [3.4, 0], [5, 0.9], [6.2, 0.1], [7.4, 0]]
+        }
+      }
+    };
+  }
+});
+
+// packages/runtime/src/engine/kana.js
+var ROWS, VOWEL_OF, LIPS_CLOSE, PLAIN_VOWEL, PAUSE;
+var init_kana = __esm({
+  "packages/runtime/src/engine/kana.js"() {
+    ROWS = {
+      a: "\u3042\u304B\u3055\u305F\u306A\u306F\u307E\u3084\u3089\u308F\u304C\u3056\u3060\u3070\u3071\u3041",
+      i: "\u3044\u304D\u3057\u3061\u306B\u3072\u307F\u308A\u304E\u3058\u3062\u3073\u3074\u3043",
+      u: "\u3046\u304F\u3059\u3064\u306C\u3075\u3080\u3086\u308B\u3050\u305A\u3065\u3076\u3077\u3045\u3094",
+      e: "\u3048\u3051\u305B\u3066\u306D\u3078\u3081\u308C\u3052\u305C\u3067\u3079\u307A\u3047",
+      o: "\u304A\u3053\u305D\u3068\u306E\u307B\u3082\u3088\u308D\u3092\u3054\u305E\u3069\u307C\u307D\u3049"
+    };
+    VOWEL_OF = {};
+    for (const [v, chars] of Object.entries(ROWS)) for (const c of chars) VOWEL_OF[c] = v;
+    LIPS_CLOSE = /* @__PURE__ */ new Set([..."\u307E\u307F\u3080\u3081\u3082\u3070\u3073\u3076\u3079\u307C\u3071\u3074\u3077\u307A\u307D"]);
+    PLAIN_VOWEL = /* @__PURE__ */ new Set([..."\u3042\u3044\u3046\u3048\u304A\u3041\u3043\u3045\u3047\u3049"]);
+    PAUSE = /* @__PURE__ */ new Set([..."\u3001\u3002\uFF0C\uFF0E,.\uFF01\uFF1F!? \u3000\u2026"]);
+  }
+});
+
+// packages/runtime/src/engine/motion.js
+var ALL_MOTIONS;
+var init_motion = __esm({
+  "packages/runtime/src/engine/motion.js"() {
+    init_lip_sync();
+    init_rig();
+    init_arms();
+    init_motions();
+    init_kana();
+    ALL_MOTIONS = { ...MOTIONS, ...IDLE_MOTIONS };
+  }
+});
+
+// packages/runtime/src/engine/expression-overlay.js
+var OVERLAY_EXPRESSIONS, NEUTRAL;
+var init_expression_overlay = __esm({
+  "packages/runtime/src/engine/expression-overlay.js"() {
+    init_motion();
+    OVERLAY_EXPRESSIONS = {
+      neutral: "normal",
+      smile: "smile",
+      shy: "shy",
+      surprise: "surprise",
+      halfLidded: "jito",
+      angry: "angryTalk",
+      sad: "sadTalk",
+      wink: "wink"
+    };
+    NEUTRAL = Object.freeze({ eyeOpen: 1, eyeOpenL: 1, eyeSmile: 0, eyeSmileL: 0, blush: 0, browY: 0, browAngle: 0, mouthOpen: 0, mouthForm: 0, gx: 0, gy: 0, pitch: 0 });
+  }
+});
+
+// packages/runtime/src/engine/expression-settings.ts
+function parseExpressionSettings(input) {
+  if (!isObject(input)) throw new TypeError("expressions: expected an object");
+  const settings = {};
+  for (const [name, entry] of Object.entries(input)) {
+    if (name === "neutral" || !Object.hasOwn(OVERLAY_EXPRESSIONS, name)) continue;
+    if (!isObject(entry)) throw new TypeError(`expressions.${name}: expected an object`);
+    const parsed = {}, value = entry.mouthOpen;
+    if (value !== void 0) {
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1)
+        throw new RangeError(`expressions.${name}.mouthOpen: expected 0\u20131`);
+      parsed.mouthOpen = value;
+    }
+    settings[name] = parsed;
+  }
+  return settings;
+}
+var isObject;
+var init_expression_settings = __esm({
+  "packages/runtime/src/engine/expression-settings.ts"() {
+    init_expression_overlay();
+    isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+  }
+});
+
+// packages/runtime/src/engine/custom-expressions.ts
+function isCustomExpressionName(value) {
+  return typeof value === "string" && CUSTOM_EXPRESSION_NAME_RE.test(value) && !Object.hasOwn(OVERLAY_EXPRESSIONS, value) && !Object.hasOwn(Object.prototype, value) && value !== "prototype";
+}
+function plainObject(input, path2) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError(`${path2}: expected an object`);
+  const prototype = Object.getPrototypeOf(input);
+  if (prototype !== Object.prototype && prototype !== null) throw new TypeError(`${path2}: expected a plain object`);
+  return input;
+}
+function parseParameters(input, path2) {
+  const raw = plainObject(input, path2);
+  const result = {};
+  for (const key of Object.keys(CUSTOM_EXPRESSION_PARAMETER_RANGES)) {
+    if (!Object.hasOwn(raw, key)) continue;
+    const value = raw[key], [min, max2] = CUSTOM_EXPRESSION_PARAMETER_RANGES[key];
+    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max2) {
+      throw new RangeError(`${path2}.${key}: expected a number from ${min} to ${max2}`);
+    }
+    result[key] = value;
+  }
+  return result;
+}
+function parseCustomExpressions(input) {
+  if (!Array.isArray(input) || input.length > MAX_CUSTOM_EXPRESSIONS) {
+    throw new TypeError(`expected an array of up to ${MAX_CUSTOM_EXPRESSIONS} expressions`);
+  }
+  const names = /* @__PURE__ */ new Set();
+  return Array.from(input, (entry, index) => {
+    const path2 = `[${index}]`;
+    const { name, label, eyes, blink, mouth, parameters, overlays } = plainObject(entry, path2);
+    if (!isCustomExpressionName(name)) throw new TypeError(`${path2}.name: invalid or reserved expression ID`);
+    if (names.has(name)) throw new TypeError(`${path2}.name: duplicate expression ID "${name}"`);
+    names.add(name);
+    const result = { name };
+    if (label !== void 0) {
+      if (typeof label !== "string" || !label.trim() || label.trim().length > 64) {
+        throw new TypeError(`${path2}.label: expected 1\u201364 characters`);
+      }
+      result.label = label.trim();
+    }
+    if (eyes !== void 0) {
+      if (typeof eyes !== "string" || !CUSTOM_EYE_SPRITE_RE.test(eyes)) throw new TypeError(`${path2}.eyes: invalid eye sprite name`);
+      result.eyes = eyes;
+    }
+    if (blink !== void 0) {
+      if (typeof blink !== "boolean") throw new TypeError(`${path2}.blink: expected a boolean`);
+      result.blink = blink;
+    }
+    if (mouth !== void 0) {
+      if (typeof mouth !== "string" || !CUSTOM_MOUTH_SPRITE_RE.test(mouth)) throw new TypeError(`${path2}.mouth: invalid mouth sprite name`);
+      result.mouth = mouth;
+    }
+    if (parameters !== void 0) result.parameters = parseParameters(parameters, `${path2}.parameters`);
+    if (overlays !== void 0) {
+      if (!Array.isArray(overlays) || overlays.length > 16) {
+        throw new TypeError(`${path2}.overlays: expected an array of up to 16 overlay names`);
+      }
+      const names2 = Array.from(overlays, (value) => {
+        if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(value)) {
+          throw new TypeError(`${path2}.overlays: invalid overlay name`);
+        }
+        return value;
+      });
+      if (new Set(names2).size !== names2.length) throw new TypeError(`${path2}.overlays: duplicate overlay name`);
+      result.overlays = names2;
+    }
+    return result;
+  });
+}
+var CUSTOM_EXPRESSION_NAME_RE, CUSTOM_EYE_SPRITE_RE, CUSTOM_MOUTH_SPRITE_RE, MAX_CUSTOM_EXPRESSIONS, CUSTOM_EXPRESSION_PARAMETER_RANGES;
+var init_custom_expressions = __esm({
+  "packages/runtime/src/engine/custom-expressions.ts"() {
+    init_expression_overlay();
+    CUSTOM_EXPRESSION_NAME_RE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
+    CUSTOM_EYE_SPRITE_RE = /^eyes_[A-Za-z0-9_-]{1,58}$/;
+    CUSTOM_MOUTH_SPRITE_RE = /^mouth_[A-Za-z0-9_-]{1,58}$/;
+    MAX_CUSTOM_EXPRESSIONS = 64;
+    CUSTOM_EXPRESSION_PARAMETER_RANGES = {
+      eyeOpen: [0, 1.3],
+      eyeOpenL: [0, 1.3],
+      eyeSmile: [0, 1],
+      eyeSmileL: [0, 1],
+      blush: [0, 1],
+      browY: [-1, 1],
+      browAngle: [-1, 1],
+      mouthOpen: [0, 1],
+      mouthForm: [-1, 1],
+      gazeX: [-1, 1],
+      gazeY: [-1, 1],
+      pitch: [-30, 30]
+    };
+  }
+});
+
+// packages/runtime/src/format/manifest.ts
+function parseManifest(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("avatar.json: expected an object");
+  }
+  const value = input, errors = [];
+  if (value.format !== "mesh-avatar") errors.push('avatar.json.format: expected "mesh-avatar"');
+  if (value.version !== 1) errors.push(`avatar.json.version: unsupported version ${JSON.stringify(value.version) ?? "missing"} (expected 1)`);
+  if (typeof value.name !== "string" || !value.name.trim()) errors.push("avatar.json.name: expected a non-empty string");
+  const manifest = { format: "mesh-avatar", version: 1, name: value.name };
+  for (const key of ["author", "license", "thumbnail", "source"]) {
+    if (value[key] === void 0) continue;
+    if (typeof value[key] !== "string") errors.push(`avatar.json.${key}: expected a string`);
+    else manifest[key] = value[key];
+  }
+  if (value.studio !== void 0) {
+    const studio = value.studio;
+    if (!studio || typeof studio !== "object" || Array.isArray(studio) || !("version" in studio) || typeof studio.version !== "string" || !studio.version.trim()) {
+      errors.push("avatar.json.studio.version: expected a non-empty string");
+    } else manifest.studio = { version: studio.version };
+  }
+  if (value.lipSync !== void 0) {
+    try {
+      manifest.lipSync = parseLipSyncSettings(value.lipSync);
+    } catch (error) {
+      errors.push(`avatar.json.lipSync: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (value.expressions !== void 0) {
+    try {
+      manifest.expressions = parseExpressionSettings(value.expressions);
+    } catch (error) {
+      errors.push(`avatar.json.expressions: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (value.customExpressions !== void 0) {
+    try {
+      manifest.customExpressions = parseCustomExpressions(value.customExpressions);
+    } catch (error) {
+      errors.push(`avatar.json.customExpressions: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (errors.length) throw new Error(errors.join("\n"));
+  return manifest;
+}
+function defaultManifest(name) {
+  return parseManifest({ format: "mesh-avatar", version: 1, name });
+}
+var init_manifest = __esm({
+  "packages/runtime/src/format/manifest.ts"() {
+    init_lip_sync();
+    init_expression_settings();
+    init_custom_expressions();
+  }
+});
+
+// packages/runtime/src/engine/cloth-grid.js
+function sampleLine(line2, fraction) {
+  const lengths = [0];
+  for (let i3 = 1; i3 < line2.length; i3++) lengths.push(lengths.at(-1) + Math.hypot(line2[i3][0] - line2[i3 - 1][0], line2[i3][1] - line2[i3 - 1][1]));
+  const distance = Math.max(0, Math.min(1, fraction)) * lengths.at(-1);
+  let i2 = 1;
+  while (i2 < line2.length - 1 && lengths[i2] < distance) i2++;
+  const t = (distance - lengths[i2 - 1]) / Math.max(1e-9, lengths[i2] - lengths[i2 - 1]);
+  return line2[i2 - 1].map((v, axis) => v + (line2[i2][axis] - v) * t);
+}
+function crossingFraction(seam, tier) {
+  let walked = 0;
+  const total = lineLength(seam), hits = [];
+  for (let i2 = 1; i2 < seam.length; i2++) {
+    const a = seam[i2 - 1], b = seam[i2], dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+    for (let j = 1; j < tier.length; j++) {
+      const c = tier[j - 1], d = tier[j], ex = d[0] - c[0], ey = d[1] - c[1], det = dx * ey - dy * ex;
+      if (Math.abs(det) < 1e-9) continue;
+      const u = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / det;
+      const v = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / det;
+      if (u >= -1e-8 && u <= 1 + 1e-8 && v >= -1e-8 && v <= 1 + 1e-8) hits.push((walked + u * length) / total);
+    }
+    walked += length;
+  }
+  const unique = hits.filter((v, i2) => hits.findIndex((w) => Math.abs(v - w) < 1e-7) === i2);
+  if (unique.length !== 1) throw new RangeError("Each tier must cross every column exactly once");
+  return unique[0];
+}
+function clothGrid(c) {
+  const custom = !!(c.seams?.length || c.tiers?.length);
+  const cols = c.seams?.length || (c.columns ?? 8);
+  const seams = c.seams?.length ? c.seams : Array.from({ length: cols }, (_, k) => [sampleLine(c.waist, k / (cols - 1)), sampleLine(c.hem, k / (cols - 1))]);
+  if (custom && seams.some((s) => lineLength(s) < 1)) throw new RangeError("Columns must have nonzero source length");
+  const joints = seams.map((line2) => [0, ...c.tiers?.length ? c.tiers.map((t) => crossingFraction(line2, t)) : [0.5], 1]);
+  for (const js of joints) if (js.some((v, i2) => i2 > 0 && v - js[i2 - 1] < 1e-3)) throw new RangeError("Tier intersections must be ordered from waist to hem, with nonzero links");
+  const n = joints[0].length - 1;
+  const subdivisions = custom ? Math.max(2, Math.ceil(((c.rows ?? 5) - 1) / n)) : 0;
+  const rows = custom ? n * subdivisions + 1 : c.rows ?? 5;
+  const rest = new Float64Array(rows * cols * 2), fractions = [];
+  for (let k = 0; k < cols; k++) {
+    fractions[k] = [];
+    for (let r = 0; r < rows; r++) {
+      const segment = custom ? Math.min(n - 1, Math.floor(r / subdivisions)) : 0;
+      const u = custom ? (r - segment * subdivisions) / subdivisions : r / (rows - 1);
+      const v = custom ? joints[k][segment] + (joints[k][segment + 1] - joints[k][segment]) * u : u;
+      fractions[k].push(v);
+      rest.set(sampleLine(seams[k], v), (r * cols + k) * 2);
+    }
+  }
+  if (custom) for (let r = 0; r < rows - 1; r++) for (let k = 0; k < cols - 1; k++) {
+    const a = (r * cols + k) * 2, b = a + 2, d = a + cols * 2, c2 = d + 2;
+    const cross = (i2, j, l) => (rest[j] - rest[i2]) * (rest[l + 1] - rest[i2 + 1]) - (rest[j + 1] - rest[i2 + 1]) * (rest[l] - rest[i2]);
+    if (cross(a, b, c2) <= 1e-6 || cross(a, c2, d) <= 1e-6) throw new RangeError("Columns must be ordered left to right without crossing");
+  }
+  return { custom, cols, rows, rest, seams, joints, fractions, lengths: seams.map(lineLength), top: seams.map((s) => s[0]) };
+}
+var lineLength;
+var init_cloth_grid = __esm({
+  "packages/runtime/src/engine/cloth-grid.js"() {
+    lineLength = (line2) => line2.slice(1).reduce((s, p, i2) => s + Math.hypot(p[0] - line2[i2][0], p[1] - line2[i2][1]), 0);
+  }
+});
+
+// packages/runtime/src/rig/validate.ts
+function validateRig(value, options = {}) {
+  const errors = [];
+  schema(options.draft ?? false)(value, "rig", errors);
+  if (errors.length) return errors;
+  const rig = value;
+  rig.eyes.forEach((eye, i2) => {
+    const curves = ["x0", "x1", "top", "bot"];
+    if (options.draft && curves.every((key) => eye[key] === void 0)) return;
+    if (curves.some((key) => eye[key] === void 0)) {
+      errors.push(`rig.eyes[${i2}]: supply all x0/x1/top/bot fields or omit all in a draft`);
+      return;
+    }
+    if (eye.x0 >= eye.x1) errors.push(`rig.eyes[${i2}].x1: must exceed x0`);
+    if (eye.top.some((y, k) => y > eye.bot[k])) errors.push(`rig.eyes[${i2}].top: must not exceed bottom curve`);
+  });
+  if (rig.mesh.fine.x0 >= rig.mesh.fine.x1 || rig.mesh.fine.y0 >= rig.mesh.fine.y1)
+    errors.push("rig.mesh.fine: rectangle must have positive area");
+  if (rig.view.padTop <= -1 || rig.view.padTop >= 1 || rig.view.padSide <= -0.5)
+    errors.push("rig.view: margins must leave a positive viewport");
+  for (const [i2, strand] of (rig.strands ?? []).entries()) {
+    if (strand.nodes.some((p, j) => j > 0 && p[0] === strand.nodes[j - 1][0] && p[1] === strand.nodes[j - 1][1]))
+      errors.push(`rig.strands[${i2}].nodes: consecutive nodes must differ`);
+  }
+  for (const [i2, accessory] of (rig.accessories ?? []).entries()) {
+    if (accessory.box[0] < 0 || accessory.box[1] < 0 || accessory.box[2] > rig.image.width || accessory.box[3] > rig.image.height)
+      errors.push(`rig.accessories[${i2}].box: rectangle must stay inside the image`);
+    if (accessory.split <= 0 || accessory.split >= 1) errors.push(`rig.accessories[${i2}].split: must be strictly between 0 and 1`);
+    if (accessory.pivot.every((n, k) => n === accessory.tip[k])) errors.push(`rig.accessories[${i2}].tip: must differ from pivot`);
+    if (accessory.box[0] >= accessory.box[2] || accessory.box[1] >= accessory.box[3]) errors.push(`rig.accessories[${i2}].box: rectangle must have positive area`);
+  }
+  const clothNames = /* @__PURE__ */ new Set();
+  if (rig.legs) {
+    if ((rig.legs.twist ?? 0) > 15) errors.push("rig.legs.twist: must be between 0 and 15 degrees");
+    const legs = rig.legs;
+    for (const side of ["left", "right"]) {
+      const b = legs[side];
+      if (!(legs.band[0] < b.hip[1] && b.hip[1] < b.knee[1] && b.knee[1] < b.ankle[1]))
+        errors.push(`rig.legs.${side}: require band start < hip y < knee y < ankle y`);
+    }
+    if (legs.split.some((p, i2) => i2 > 0 && p[1] <= legs.split[i2 - 1][1]))
+      errors.push("rig.legs.split: y coordinates must increase");
+  }
+  if (rig.arms) {
+    if ((rig.arms.swing ?? 4) > 10) errors.push("rig.arms.swing: must be between 0 and 10 degrees");
+    if ((rig.arms.bend ?? 6) > 12) errors.push("rig.arms.bend: must be between 0 and 12 degrees");
+    for (const side of ["left", "right"]) {
+      const arm = rig.arms[side], path2 = `rig.arms.${side}`;
+      if (!(arm.shoulder[1] < arm.elbow[1] && arm.elbow[1] < arm.wrist[1]))
+        errors.push(`${path2}: require shoulder y < elbow y < wrist y`);
+      for (const [key, points] of Object.entries({ shoulder: [arm.shoulder], elbow: [arm.elbow], wrist: [arm.wrist], split: arm.split })) {
+        if (points.some(([x2, y]) => x2 < 0 || y < 0 || x2 >= rig.image.width || y >= rig.image.height))
+          errors.push(`${path2}.${key}: points must stay inside the image`);
+      }
+      if (arm.split.some((p, i2) => i2 > 0 && p[1] <= arm.split[i2 - 1][1])) {
+        errors.push(`${path2}.split: y coordinates must increase`);
+      } else {
+        const splitX = (y) => {
+          let i2 = 0;
+          while (i2 < arm.split.length - 2 && y > arm.split[i2 + 1][1]) i2++;
+          const a = arm.split[i2], b = arm.split[i2 + 1];
+          const t = Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1])));
+          return a[0] + (b[0] - a[0]) * t;
+        };
+        if ([arm.elbow, arm.wrist].some(([x2, y]) => side === "left" ? splitX(y) <= x2 : splitX(y) >= x2))
+          errors.push(`${path2}.split: must lie on the body side of elbow and wrist`);
+      }
+    }
+  }
+  for (const [i2, cloth] of (rig.cloth ?? []).entries()) {
+    if (!/^[A-Za-z0-9_-]+$/.test(cloth.name) || clothNames.has(cloth.name))
+      errors.push(`rig.cloth[${i2}].name: must be a unique layer-safe name`);
+    if (cloth.parent !== void 0 && !clothNames.has(cloth.parent))
+      errors.push(`rig.cloth[${i2}].parent: must name an earlier cloth entry`);
+    if ((cloth.columns ?? 2) < 2 || (cloth.rows ?? 2) < 2)
+      errors.push(`rig.cloth[${i2}]: columns and rows must be at least 2`);
+    if (cloth.seams?.length === 1) errors.push(`rig.cloth[${i2}].seams: at least two columns required`);
+    if (cloth.seams?.length || cloth.tiers?.length) {
+      if (cloth.seams?.some((s) => s.some((p, j) => j > 0 && p[1] <= s[j - 1][1]))) errors.push(`rig.cloth[${i2}].seams: y must increase from waist to hem`);
+      try {
+        clothGrid(cloth);
+      } catch (error) {
+        errors.push(`rig.cloth[${i2}]: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    clothNames.add(cloth.name);
+  }
+  return errors;
+}
+var number, positive, nonnegative, cohesion, integer, wholeNumber, string, array, point, band, object, ellipseFields, ellipse, polygon, line, unit, schema;
+var init_validate = __esm({
+  "packages/runtime/src/rig/validate.ts"() {
+    init_cloth_grid();
+    number = (v, p, e) => {
+      if (typeof v !== "number" || !Number.isFinite(v)) e.push(`${p}: expected a finite number`);
+    };
+    positive = (v, p, e) => {
+      number(v, p, e);
+      if (typeof v === "number" && v <= 0) e.push(`${p}: must be positive`);
+    };
+    nonnegative = (v, p, e) => {
+      number(v, p, e);
+      if (typeof v === "number" && v < 0) e.push(`${p}: must be nonnegative`);
+    };
+    cohesion = (v, p, e) => {
+      nonnegative(v, p, e);
+      if (typeof v === "number" && (!Number.isInteger(v) || v > 8)) e.push(`${p}: expected an integer from 0 to 8`);
+    };
+    integer = (v, p, e) => {
+      positive(v, p, e);
+      if (typeof v === "number" && !Number.isInteger(v)) e.push(`${p}: expected an integer`);
+    };
+    wholeNumber = (v, p, e) => {
+      number(v, p, e);
+      if (typeof v === "number" && !Number.isInteger(v)) e.push(`${p}: expected an integer`);
+    };
+    string = (v, p, e) => {
+      if (typeof v !== "string" || !v.trim()) e.push(`${p}: expected a non-empty string`);
+    };
+    array = (item, min = 0, max2 = Infinity) => (v, p, e) => {
+      if (!Array.isArray(v)) {
+        e.push(`${p}: expected an array`);
+        return;
+      }
+      if (v.length < min || v.length > max2) e.push(`${p}: expected ${min}..${max2} items`);
+      v.forEach((x2, i2) => item(x2, `${p}[${i2}]`, e));
+    };
+    point = array(number, 2, 2);
+    band = (v, p, e) => {
+      point(v, p, e);
+      if (Array.isArray(v) && v.length === 2 && v[0] >= v[1]) e.push(`${p}: start must be less than end`);
+    };
+    object = (fields, optional = []) => (v, p, e) => {
+      if (!v || typeof v !== "object" || Array.isArray(v)) {
+        e.push(`${p}: expected an object`);
+        return;
+      }
+      const record = v;
+      for (const [key, check] of Object.entries(fields)) {
+        if (record[key] === void 0 && optional.includes(key)) continue;
+        check(record[key], `${p}.${key}`, e);
+      }
+    };
+    ellipseFields = { cx: number, cy: number, rx: positive, ry: positive };
+    ellipse = object(ellipseFields);
+    polygon = array(point, 3);
+    line = array(point, 2);
+    unit = (v, p, e) => {
+      number(v, p, e);
+      if (typeof v === "number" && (v < 0 || v > 1)) e.push(`${p}: must be between 0 and 1`);
+    };
+    schema = (draft) => object({
+      version: (v, p, e) => {
+        if (v !== 1) e.push(`${p}: only version 1 is supported`);
+      },
+      image: object({ width: integer, height: integer }),
+      head: object({
+        ...ellipseFields,
+        shiftX: number,
+        shiftY: number,
+        pivotX: number,
+        pivotY: number,
+        maxRoll: number,
+        weightBand: band,
+        turnBand: band,
+        weightOutline: polygon,
+        weightFeather: positive
+      }, ["weightOutline", "weightFeather"]),
+      body: object({
+        pivotX: number,
+        pivotY: number,
+        maxRoll: number,
+        breathBand: band,
+        rollBand: band,
+        chest: ellipse,
+        shoulders: array(ellipse),
+        hip: object({ shift: number, band })
+      }, ["hip"]),
+      face: object({
+        nose: ellipse,
+        mouth: ellipse,
+        eyeA: ellipse,
+        eyeB: ellipse,
+        earL: ellipse,
+        earR: ellipse,
+        brow: object({ ...ellipseFields, band }),
+        jaw: object({ ...ellipseFields, band })
+      }),
+      buns: object({ bunL: ellipse, bunR: ellipse }, ["bunL", "bunR"]),
+      eyes: array(object({
+        opening: polygon,
+        roi: polygon,
+        x0: number,
+        x1: number,
+        top: array(number, 24, 24),
+        bot: array(number, 24, 24)
+      }, draft ? ["x0", "x1", "top", "bot"] : []), 2, 2),
+      mouth: object({
+        cx: number,
+        cy: number,
+        angle: number,
+        halfLen: positive,
+        bow: number,
+        area: object({ ...ellipseFields, angle: number })
+      }),
+      cheeks: array(point, 2, 2),
+      strands: array(object({ name: string, nodes: line, sigma: positive, k: positive, max: positive })),
+      accessories: array(object({
+        name: string,
+        pivot: point,
+        tip: point,
+        split: unit,
+        box: array(wholeNumber, 4, 4),
+        color: object({ redness: unit, minRed: number })
+      })),
+      hand: object({
+        outline: polygon,
+        jaw: line,
+        jawRange: band,
+        background: polygon,
+        elbow: point,
+        wrist: point,
+        knuckle: point,
+        contact: point,
+        forearmShare: unit,
+        armBand: band,
+        wristBand: band,
+        handBand: band,
+        fingerXBand: band,
+        fingerYBand: band,
+        pinBand: band
+      }),
+      cloth: array(object({
+        name: string,
+        outline: polygon,
+        waist: line,
+        hem: line,
+        columns: integer,
+        rows: integer,
+        stiffness: positive,
+        damping: positive,
+        max: positive,
+        tierGain: positive,
+        highModeDamping: positive,
+        responseGain: positive,
+        swing: positive,
+        follow: unit,
+        cohesion,
+        wind: nonnegative,
+        behind: (v, p, e) => {
+          if (typeof v !== "boolean") e.push(`${p}: expected a boolean`);
+        },
+        parent: string,
+        scale: positive,
+        seams: array(line, 0, 64),
+        tiers: array(line, 0, 8)
+      }, ["tierGain", "highModeDamping", "seams", "tiers", "responseGain", "columns", "rows", "stiffness", "damping", "max", "swing", "follow", "cohesion", "wind", "behind", "parent", "scale"])),
+      legs: object({
+        spine: unit,
+        bob: nonnegative,
+        twist: nonnegative,
+        pelvis: point,
+        shift: nonnegative,
+        tilt: nonnegative,
+        bend: nonnegative,
+        band,
+        split: line,
+        left: object({ hip: point, knee: point, ankle: point }),
+        right: object({ hip: point, knee: point, ankle: point })
+      }, ["spine", "bob", "twist"]),
+      arms: object({
+        swing: nonnegative,
+        bend: nonnegative,
+        inward: unit,
+        left: object({ shoulder: point, elbow: point, wrist: point, split: line }),
+        right: object({ shoulder: point, elbow: point, wrist: point, split: line })
+      }, ["swing", "bend", "inward"]),
+      mesh: object({
+        baseCell: integer,
+        fine: object({
+          x0: wholeNumber,
+          x1: wholeNumber,
+          y0: wholeNumber,
+          y1: wholeNumber,
+          cell: integer
+        }),
+        handCell: integer,
+        tasselCell: integer,
+        eyeBallCell: integer,
+        eyeCell: integer,
+        spriteCell: integer,
+        clothCell: integer
+      }, ["clothCell"]),
+      view: object({ padTop: number, padSide: number, gazeCenter: point, irisTravel: positive }, ["gazeCenter", "irisTravel"])
+    }, ["buns", "strands", "accessories", "hand", "cloth", "legs", "arms"]);
+  }
+});
+
+// packages/runtime/src/format/validate.ts
+function validateAvatarFiles(files) {
+  const errors = [];
+  function json(path2, required = true) {
+    if (!own(files, path2)) {
+      if (required) errors.push(`${path2}: missing file`);
+      return;
+    }
+    const data = files[path2];
+    if (!(data instanceof Uint8Array)) {
+      errors.push(`${path2}: JSON bytes are required`);
+      return;
+    }
+    let value;
+    try {
+      value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+    } catch {
+      errors.push(`${path2}: invalid UTF-8 JSON`);
+      return;
+    }
+    if (!object2(value)) {
+      errors.push(`${path2}: expected an object`);
+      return;
+    }
+    return value;
+  }
+  function version(value, path2, legacy = true) {
+    if (value.version === 1 || legacy && value.version === void 0) return true;
+    errors.push(`${path2}.version: unsupported version ${JSON.stringify(value.version) ?? "missing"} (expected 1)`);
+    return false;
+  }
+  function image(path2) {
+    if (!own(files, path2)) {
+      errors.push(`${path2}: missing file`);
+      return;
+    }
+    const data = files[path2], size = data instanceof Uint8Array ? data.byteLength : data?.size;
+    if (!Number.isSafeInteger(size) || size <= 0) errors.push(`${path2}: expected a non-empty file`);
+  }
+  function layers(value, path2, directory, size) {
+    if (!object2(value)) {
+      errors.push(`${path2}.layers: expected a layer rectangle map`);
+      return;
+    }
+    for (const [name, rect] of Object.entries(value)) {
+      const field = `${path2}.layers.${name}`;
+      if (!/^[A-Za-z0-9_-]+$/.test(name)) {
+        errors.push(`${field}: expected a safe layer name (letters, digits, hyphens or underscores)`);
+        continue;
+      }
+      if (!numbers(rect, 4) || !rect.every(Number.isInteger) || rect[0] < 0 || rect[1] < 0 || rect[2] <= 0 || rect[3] <= 0) {
+        errors.push(`${field}: expected [x, y, width, height] with non-negative integer origins and positive integer dimensions`);
+      } else if (size && (rect[0] + rect[2] > size[0] || rect[1] + rect[3] > size[1])) {
+        errors.push(`${field}: rectangle must stay inside the image`);
+      }
+      image(`${directory}/${name}.png`);
+    }
+    return value;
+  }
+  function build(value, path2) {
+    if (typeof value.build !== "string" || !value.build.trim()) errors.push(`${path2}.build: expected a non-empty string`);
+  }
+  const manifest = json("avatar.json", false);
+  if (manifest) {
+    try {
+      parseManifest(manifest);
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+  const rawRig = json("rig.json");
+  let rig;
+  if (rawRig && version(rawRig, "rig.json", false)) {
+    const problems = validateRig(rawRig);
+    errors.push(...problems.map((error) => `rig.json: ${error}`));
+    if (!problems.length) rig = rawRig;
+  }
+  image("built/base.png");
+  image("built/hairmask.png");
+  if (rig?.cloth?.length) image("built/base_cloth.png");
+  const meta = json("built/layers.json");
+  if (meta && version(meta, "built/layers.json")) {
+    build(meta, "built/layers.json");
+    let size;
+    if (!numbers(meta.size, 2) || !meta.size.every((n) => Number.isInteger(n) && n > 0)) {
+      errors.push("built/layers.json.size: expected [width, height] with positive integer dimensions");
+    } else {
+      size = meta.size;
+      if (rig && (size[0] !== rig.image.width || size[1] !== rig.image.height)) errors.push("built/layers.json.size: must match rig.json.image");
+    }
+    const rectangles = layers(meta.layers, "built/layers.json", "built", size);
+    if (rig && rectangles) {
+      const required = [
+        ...rig.eyes.flatMap((_, i2) => ["ball", "low", "crease", "lash"].map((part) => `eye${i2}_${part}`)),
+        ...rig.hand ? ["hand"] : [],
+        ...(rig.accessories ?? []).map((part) => part.name),
+        ...(rig.cloth ?? []).map((part) => `cloth_${part.name}`)
+      ];
+      for (const name of required) if (!own(rectangles, name)) errors.push(`built/layers.json.layers.${name}: missing required layer`);
+    }
+    if (!Array.isArray(meta.eyes) || meta.eyes.length !== 2) {
+      errors.push("built/layers.json.eyes: expected two eye curves");
+    } else meta.eyes.forEach((eye, i2) => {
+      const path2 = `built/layers.json.eyes[${i2}]`;
+      if (!object2(eye)) {
+        errors.push(`${path2}: expected an object`);
+        return;
+      }
+      const span = numbers([eye.x0, eye.x1], 2) && eye.x0 < eye.x1;
+      if (!span) errors.push(`${path2}: expected finite x0 < x1`);
+      for (const key of ["top", "bot"]) {
+        if (!numbers(eye[key], 24)) errors.push(`${path2}.${key}: expected 24 finite numbers`);
+      }
+      if (numbers(eye.top, 24) && numbers(eye.bot, 24) && eye.top.some((y, k) => y > eye.bot[k])) {
+        errors.push(`${path2}.top: must not exceed bottom curve`);
+      }
+      if (rig) for (const key of ["x0", "x1", "top", "bot"]) {
+        const a = eye[key], b = rig.eyes[i2][key];
+        const same = Array.isArray(b) ? numbers(a, b.length) && a.every((n, k) => n === b[k]) : a === b;
+        if (!same) errors.push(`${path2}.${key}: must match rig.json.eyes[${i2}].${key}`);
+      }
+    });
+  }
+  const sprites = json("built/sprites/sprites.json", false);
+  if (sprites && version(sprites, "built/sprites/sprites.json")) {
+    build(sprites, "built/sprites/sprites.json");
+    layers(sprites.layers, "built/sprites/sprites.json", "built/sprites", rig ? [rig.image.width, rig.image.height] : void 0);
+  }
+  const overlays = json("built/overlays/overlays.json", false);
+  if (overlays && version(overlays, "built/overlays/overlays.json")) {
+    if (!Array.isArray(overlays.overlays)) errors.push("built/overlays/overlays.json.overlays: expected an array");
+    else {
+      const seen = /* @__PURE__ */ new Set();
+      for (const [i2, item] of overlays.overlays.entries()) {
+        const path2 = `built/overlays/overlays.json.overlays[${i2}]`;
+        if (!object2(item) || typeof item.name !== "string" || !/^[A-Za-z0-9_-]+$/.test(item.name) || typeof item.file !== "string" || !/^[A-Za-z0-9_-]+\.png$/.test(item.file)) {
+          errors.push(`${path2}: expected { name, file } with safe names`);
+          continue;
+        }
+        if (seen.has(item.name)) errors.push(`${path2}.name: duplicate overlay name`);
+        seen.add(item.name);
+        image(`built/overlays/${item.file}`);
+      }
+    }
+  }
+  return errors;
+}
+var object2, numbers, own;
+var init_validate2 = __esm({
+  "packages/runtime/src/format/validate.ts"() {
+    init_validate();
+    init_manifest();
+    object2 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+    numbers = (value, length) => Array.isArray(value) && value.length === length && value.every((n) => typeof n === "number" && Number.isFinite(n));
+    own = (value, key) => Object.hasOwn(value, key);
+  }
+});
+
+// packages/runtime/src/format/zip.ts
+var zip_exports = {};
+__export(zip_exports, {
+  checkEntryName: () => checkEntryName,
+  packAvatar: () => packAvatar,
+  unpackAvatar: () => unpackAvatar
+});
+function checkEntryName(name) {
+  if (!name || name.startsWith("/") || /^[A-Za-z]:/.test(name) || name.includes("\\") || name.includes("\0") || name.split("/").includes("..")) {
+    throw new Error(`ZIP entry ${JSON.stringify(name)}: path must be relative, without .. or backslashes`);
+  }
+}
+function entries(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const invalid = (name = "(archive)") => {
+    throw new Error(`ZIP entry ${JSON.stringify(name)}: invalid or truncated ZIP`);
+  };
+  const u162 = (offset) => offset >= 0 && offset + 2 <= data.length ? view.getUint16(offset, true) : invalid();
+  const u32 = (offset) => offset >= 0 && offset + 4 <= data.length ? view.getUint32(offset, true) : invalid();
+  let end = data.length - 22;
+  for (; end >= Math.max(0, data.length - 65557); end--) {
+    if (u32(end) === 101010256 && end + 22 + u162(end + 20) === data.length) break;
+  }
+  if (end < 0 || end < data.length - 65557) invalid();
+  if (u162(end + 4) || u162(end + 6) || u162(end + 8) !== u162(end + 10)) invalid();
+  const count = u162(end + 10), directory = u32(end + 16), directoryEnd = directory + u32(end + 12);
+  if (directoryEnd !== end) invalid();
+  const result = [];
+  const seen = /* @__PURE__ */ new Set();
+  let position = directory;
+  for (let i2 = 0; i2 < count; i2++) {
+    if (position + 46 > directoryEnd || u32(position) !== 33639248) invalid();
+    const length = u162(position + 28), next = position + 46 + length + u162(position + 30) + u162(position + 32);
+    if (next > directoryEnd) invalid();
+    let name;
+    try {
+      name = decoder.decode(data.subarray(position + 46, position + 46 + length));
+    } catch {
+      throw new Error("ZIP entry (invalid UTF-8 name): invalid filename");
+    }
+    checkEntryName(name);
+    if (i2 >= MAX_ENTRIES) throw new Error(`ZIP entry ${JSON.stringify(name)}: more than ${MAX_ENTRIES} entries`);
+    if (seen.has(name)) throw new Error(`ZIP entry ${JSON.stringify(name)}: duplicate entry`);
+    seen.add(name);
+    const size = u32(position + 24), compressed = u32(position + 20), offset = u32(position + 42);
+    if (size > MAX_SIZE || compressed > MAX_SIZE) throw new Error(`ZIP entry ${JSON.stringify(name)}: exceeds 64 MB`);
+    if (u162(position + 10) !== 0) throw new Error(`ZIP entry ${JSON.stringify(name)}: expected stored compression (method 0)`);
+    if (u162(position + 8) & 1) throw new Error(`ZIP entry ${JSON.stringify(name)}: encrypted entries are not supported`);
+    if (compressed !== size || offset + 30 > directory || u32(offset) !== 67324752) invalid(name);
+    const start = offset + 30 + u162(offset + 26) + u162(offset + 28);
+    if (start + size > directory || u162(offset + 8) !== 0 || u162(offset + 6) !== u162(position + 8)) invalid(name);
+    let localName;
+    try {
+      localName = decoder.decode(data.subarray(offset + 30, offset + 30 + u162(offset + 26)));
+    } catch {
+      invalid(name);
+    }
+    if (localName !== name) invalid(name);
+    result.push({ name, offset, start, size, central: position });
+    position = next;
+  }
+  if (position !== directoryEnd) invalid();
+  return { files: result };
+}
+function unpackAvatar(input) {
+  const data = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const directory = entries(data);
+  const extracted = unzipSync(data, { filter: (entry) => entry.name !== "__proto__" });
+  const files = /* @__PURE__ */ Object.create(null);
+  for (const entry of directory.files) {
+    const bytes = entry.name === "__proto__" ? data.slice(entry.start, entry.start + entry.size) : extracted[entry.name];
+    if (!(bytes instanceof Uint8Array) || bytes.length !== entry.size) throw new Error(`ZIP entry ${JSON.stringify(entry.name)}: invalid size`);
+    files[entry.name] = bytes;
+  }
+  return files;
+}
+function packAvatar(files, options = {}) {
+  const existing = Object.hasOwn(files, "avatar.json") ? files["avatar.json"] : void 0;
+  const manifest = existing ? parseManifest(JSON.parse(decoder.decode(existing))) : defaultManifest("Avatar");
+  const bytes = existing && !options.manifest ? existing : new TextEncoder().encode(JSON.stringify(parseManifest({ ...manifest, ...options.manifest }), null, 2) + "\n");
+  const packed = /* @__PURE__ */ Object.create(null);
+  packed["avatar.json"] = bytes;
+  for (const [name, data] of Object.entries(files)) if (name !== "avatar.json") packed[name] = data;
+  for (const [i2, [name, data]] of Object.entries(packed).entries()) {
+    checkEntryName(name);
+    if (i2 >= MAX_ENTRIES) throw new Error(`ZIP entry ${JSON.stringify(name)}: more than ${MAX_ENTRIES} entries`);
+    if (data.byteLength > MAX_SIZE) throw new Error(`ZIP entry ${JSON.stringify(name)}: exceeds 64 MB`);
+  }
+  const errors = validateAvatarFiles(packed);
+  if (errors.length) throw new Error(errors.join("\n"));
+  let alias = "proto0000";
+  for (let i2 = 0; Object.hasOwn(packed, alias); i2++) alias = `proto${String(i2 + 1).padStart(4, "0")}`;
+  const input = Object.fromEntries(Object.entries(packed).map(([name, data]) => [name === "__proto__" ? alias : name, data]));
+  const archive = zipSync(input, { level: 0 });
+  if (Object.hasOwn(packed, "__proto__")) {
+    const entry = entries(archive).files.find((entry2) => entry2.name === alias);
+    const name = new TextEncoder().encode("__proto__");
+    archive.set(name, entry.offset + 30);
+    archive.set(name, entry.central + 46);
+  }
+  const directory = entries(archive);
+  const first = directory.files.find((entry) => entry.name === "avatar.json");
+  if (first.offset !== 0) {
+    const length = first.start + first.size - first.offset;
+    const reordered = new Uint8Array(archive.length);
+    reordered.set(archive.subarray(first.offset, first.offset + length));
+    reordered.set(archive.subarray(0, first.offset), length);
+    reordered.set(archive.subarray(first.offset + length), first.offset + length);
+    const view = new DataView(reordered.buffer);
+    for (const entry of directory.files) view.setUint32(entry.central + 42, entry === first ? 0 : entry.offset < first.offset ? entry.offset + length : entry.offset, true);
+    return reordered;
+  }
+  return archive;
+}
+var MAX_ENTRIES, MAX_SIZE, decoder;
+var init_zip = __esm({
+  "packages/runtime/src/format/zip.ts"() {
+    init_esm();
+    init_manifest();
+    init_validate2();
+    MAX_ENTRIES = 200;
+    MAX_SIZE = 64 * 1024 * 1024;
+    decoder = new TextDecoder("utf-8", { fatal: true });
+  }
+});
+
+// work/lite/rebuild.cjs
+var require_rebuild = __commonJS({
+  "work/lite/rebuild.cjs"(exports2, module2) {
+    var { unpackAvatar: unpackAvatar2, packAvatar: packAvatar2 } = (init_zip(), __toCommonJS(zip_exports));
+    var fs2 = require("node:fs/promises");
+    var path2 = require("node:path");
+    var os = require("node:os");
+    var run = require("node:util").promisify(require("node:child_process").execFile);
+    var active = false;
+    module2.exports = async function(req, res, host2) {
+      const done = (status, data) => {
+        res.writeHead(status, { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" });
+        res.end(data);
+      };
+      if (req.method !== "POST" || req.headers.host !== host2 || req.headers.origin !== "http://" + host2 || req.headers["content-type"] !== "application/x-mavatar") return done(403);
+      if (active) return done(409);
+      active = true;
+      let dir;
+      try {
+        let size = 0;
+        const chunks = [];
+        for await (const part of req) {
+          size += part.length;
+          if (size > 64 * 1024 * 1024) return done(413);
+          chunks.push(part);
+        }
+        const files = unpackAvatar2(new Uint8Array(Buffer.concat(chunks)));
+        const image = Buffer.from(files["source.png"]);
+        if (image.readUInt32BE(16) * image.readUInt32BE(20) > 18e6) return done(413);
+        dir = await fs2.mkdtemp(path2.join(os.tmpdir(), "xingjing-"));
+        for (const name of ["source.png", "rig.json"]) await fs2.writeFile(path2.join(dir, name), files[name]);
+        const script = path2.join(__dirname, "source/tools/build-layers.py");
+        await run("uv", ["run", "--offline", "--no-project", "--with", "numpy", "--with", "pillow", "--with", "opencv-python-headless", script, dir], { cwd: dir, timeout: 9e4, env: { ...process.env, PATH: process.env.PATH + ":" + path2.join(os.homedir(), ".local/bin") } });
+        files["rig.json"] = await fs2.readFile(path2.join(dir, "rig.json"));
+        for (const name of await fs2.readdir(path2.join(dir, "built"))) {
+          if (name === "hairmask.png" && files["built/hairmask.png"]) continue;
+          files["built/" + name] = await fs2.readFile(path2.join(dir, "built", name));
+        }
+        return done(200, packAvatar2(files));
+      } catch (err2) {
+        console.warn("Layer build failed", String(err2.message).slice(0, 380));
+        return done(err2.code === "ENOENT" || /offline|No solution|not found in the cache/i.test(err2.message) ? 503 : 422);
+      } finally {
+        active = false;
+        if (dir) await fs2.rm(dir, { recursive: true, force: true }).catch(() => {
+        });
+      }
+    };
+  }
+});
+
+// work/lite/library.cjs
+var require_library = __commonJS({
+  "work/lite/library.cjs"(exports2, module2) {
+    var fs2 = require("fs");
+    var path2 = require("path");
+    var crypto = require("crypto");
+    var dir = path2.join(__dirname, "models");
+    module2.exports = async function library(req, res, host2) {
+      const finish = (code, data = "") => {
+        res.writeHead(code, { "Cache-Control": "no-store", "Content-Type": "application/octet-stream", "Cross-Origin-Resource-Policy": "same-origin" });
+        res.end(data);
+      };
+      try {
+        if (req.headers.host !== host2) return finish(403);
+        const key = req.url.slice(8);
+        if (req.method === "GET" && /^[a-f0-9]{64}$/.test(key)) return finish(200, await fs2.promises.readFile(path2.join(dir, key + ".mavatar")));
+        if (req.method !== "POST" || key || req.headers.origin !== "http://" + host2 || req.headers["content-type"] !== "application/x-mavatar") return finish(403);
+        const chunks = [];
+        let length = 0;
+        for await (const part of req) {
+          length += part.length;
+          if (length > 64 * 1024 * 1024) return finish(413);
+          chunks.push(part);
+        }
+        const data = Buffer.concat(chunks);
+        if (data.readUInt32LE(0) !== 67324752) return finish(400);
+        const id = crypto.createHash("sha256").update(data).digest("hex");
+        await fs2.promises.mkdir(dir, { recursive: true });
+        try {
+          await fs2.promises.writeFile(path2.join(dir, id + ".mavatar"), data, { flag: "wx", mode: 384 });
+        } catch (e) {
+          if (e.code !== "EEXIST") throw e;
+        }
+        finish(200, id);
+      } catch (e) {
+        finish(e.code === "ENOENT" ? 404 : 500);
+      }
+    };
+  }
+});
+
 // work/lite/server.cjs
 var http = require("http");
 var fs = require("fs");
@@ -3827,6 +6274,8 @@ var root = path.resolve(__dirname, "web");
 var port = Number(process.env.XINGJING_PORT || 5216);
 var host = "127.0.0.1:" + port;
 var server = http.createServer((req, res) => {
+  if (req.url === "/rebuild") return require_rebuild()(req, res, host);
+  if (req.url.startsWith("/models/")) return require_library()(req, res, host);
   const file = decode(req.url);
   if (req.headers.host !== host || !file || !file.startsWith(root + path.sep) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) {
     res.writeHead(404);
@@ -3846,7 +6295,7 @@ function decode(url) {
   } catch {
   }
 }
-var ws = new WebSocketServer({ server, maxPayload: 12e3, verifyClient: (i) => i.origin === "http://" + host && i.req.headers.host === host });
+var ws = new WebSocketServer({ server, maxPayload: 12e3, verifyClient: (i2) => i2.origin === "http://" + host && i2.req.headers.host === host });
 function report() {
   const n = [...ws.clients].filter((c) => c.out).length;
   for (const c of ws.clients) if (!c.out) c.send(String(n));
@@ -3861,4 +6310,4 @@ ws.on("connection", (c, req) => {
     }
   });
 });
-server.listen(port, "127.0.0.1", () => console.log("\u661F\u955C\u8F7B\u91CF\u7248 http://" + host));
+server.listen(port, "127.0.0.1", () => console.log("\u661F\u955C\u5DE5\u4F5C\u5BA4 http://" + host));

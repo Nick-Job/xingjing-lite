@@ -2,6 +2,7 @@ import { layerNormals } from '../lighting/normals';
 import { DEFAULT_LIGHTING, parseLighting } from '../lighting/settings';
 import { TERMINATOR, DETAIL_SCALE, SHADOW_SATURATION, MAX_IRRADIANCE, headRotation } from '../lighting/shading';
 import { DropShadow } from '../lighting/shadow';
+import { parseViewport, viewTransform } from './view.js';
 
 /** @param {ReturnType<import('./rig.js').createRig>} engine
  * @param {import('../rig/types').Rig} rig */
@@ -157,15 +158,15 @@ export function createRenderer(engine, rig) {
   const LIGHT_VS = VS.replace('out vec2 vUv;', 'in float aHeadWeight; out float vHeadWeight; out vec2 vScreen; out vec2 vUv;')
     .replace('vUv = aUv;', 'vHeadWeight = aHeadWeight; vScreen = vec2((aPos.x * uScale.x + uOffset.x + 1.0) * 0.5, (1.0 - aPos.y * uScale.y - uOffset.y) * 0.5); vUv = aUv;');
   const LIGHT_FS = FS.replace('uniform sampler2D uTex;', `uniform sampler2D uTex;
-    uniform sampler2D uNormal; in float vHeadWeight; in vec2 vScreen;
+    uniform sampler2D uNormal; uniform int uFaceNormals; in float vHeadWeight; in vec2 vScreen;
     uniform mat3 uHeadRotation; uniform vec3 uLight; uniform vec3 uLightColor; uniform vec3 uAmbientColor;
     uniform vec4 uLighting; uniform vec4 uSurface; uniform float uAspect; uniform int uCel;`)
     .replace('outColor = c * uAlpha;', `
       // RG hold the smooth surface normal, BA the painting's relief (see lighting/normals.ts).
-      vec4 encoded = texture(uNormal, materialUv);
+      vec4 encoded = texture(uNormal, uFaceNormals == 1 ? p / vec2(${IMG.w}.0,${IMG.h}.0) : materialUv);
       vec2 base = encoded.rg * 2.0 - 1.0;
       vec3 n = vec3(base, sqrt(max(0.0, 1.0 - dot(base, base))));
-      n = normalize(n + vec3((encoded.ba * 2.0 - 1.0) * uSurface.w * ${DETAIL_SCALE.toFixed(3)}, 0.0));
+      n = normalize(n + vec3((encoded.ba * 2.0 - 1.0) * smoothstep(1.2,1.7,length(p-uMouth.xy)/max(uMouth.w,1.0)) * uSurface.w * ${DETAIL_SCALE.toFixed(3)}, 0.0));
       n = normalize(mix(n, uHeadRotation * n, vHeadWeight));
       vec2 toLight = (uLight.xy - vScreen) * vec2(uAspect, 1.0);
       vec3 light = normalize(vec3(toLight, uLight.z));
@@ -274,9 +275,15 @@ export function createRenderer(engine, rig) {
   class Renderer {
     // padTop / padSide: margin around the image, as a share of its height / width. A negative
     // padTop pushes the top of the image above the canvas (hides a cut-off top edge).
-    constructor(canvas, { padTop = 0, padSide = 0, fit = 'contain' } = {}) {
+    // viewport: { scale, x, y } shows that part of the source image instead (see view.js).
+    /**
+     * @param {HTMLCanvasElement} canvas
+     * @param {{ padTop?: number, padSide?: number, fit?: 'contain' | 'cover', viewport?: import('./view.js').Viewport | null }} [options]
+     */
+    constructor(canvas, { padTop = 0, padSide = 0, fit = 'contain', viewport = null } = {}) {
       this.pad = { top: padTop, side: padSide };
       this.fit = fit;
+      this.viewport = parseViewport(viewport);
       const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true, preserveDrawingBuffer: true });
       if (!gl) throw new Error('WebGL2 is not available');
       this.gl = gl; this.canvas = canvas;
@@ -382,13 +389,14 @@ export function createRenderer(engine, rig) {
       const c = this.canvas, dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-      // Contain anchors the cut-off body to the bottom; cover crops around the image center.
-      const s = (this.fit === 'cover' ? Math.max : Math.min)(w / (IMG.w * (1 + 2 * this.pad.side)), h / (IMG.h * (1 + this.pad.top)));
-      const ox = (w - IMG.w * s) / 2, oy = (h - IMG.h * s) / (this.fit === 'cover' ? 2 : 1);
+      const { s, ox, oy } = viewTransform(w, h, c.clientWidth, IMG, this.pad, this.fit, this.viewport);
       this.scale = [2 * s / w, -2 * s / h];
       this.offset = [-1 + 2 * ox / w, 1 - 2 * oy / h];
       this.pxScale = s; this.pxOff = [ox, oy];
     }
+
+    // Takes effect from the next draw; null restores the configured fit and padding.
+    setViewport(viewport) { this.viewport = parseViewport(viewport); }
 
     draw(state) {
       const gl = this.gl;
@@ -456,7 +464,10 @@ export function createRenderer(engine, rig) {
       gl.bindVertexArray(L.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, L.posBuf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, L.mesh.pos);
-      if (this.lighting.enabled) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, L.normal); gl.activeTexture(gl.TEXTURE0); }
+      if (this.lighting.enabled) { gl.activeTexture(gl.TEXTURE1); // Sprite positions are source pixels, while the face normal map is downsampled.
+        const face = /^(eye|mouth)/.test(L.name) && this.layers.find(layer=>layer.name==='base');
+        gl.uniform1i(m.u.uFaceNormals,face ? 1 : 0);
+        gl.bindTexture(gl.TEXTURE_2D, face ? face.normal : L.normal); gl.activeTexture(gl.TEXTURE0); }
       gl.bindTexture(gl.TEXTURE_2D, L.tex);
       gl.uniform4fv(m.u.uRect, L.mesh.rect);
       gl.uniform1i(m.u.uFace, L.faceMode);

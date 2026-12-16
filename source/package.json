@@ -1,1 +1,1 @@
-{"name":"xingjing-lite","private":true,"version":"1.0.0","scripts":{"build":"node work/lite/build.cjs"},"devDependencies":{"esbuild":"0.28.2","fflate":"0.8.3","ws":"8.23.2"}}
+{"name":"xingjing-lite","private":true,"version":"1.2.1","scripts":{"build":"node work/lite/build.cjs"},"devDependencies":{"esbuild":"0.28.2","fflate":"0.8.3","ws":"8.23.2"}}

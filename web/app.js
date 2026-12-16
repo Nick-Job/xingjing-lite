@@ -1,19 +1,309 @@
+// work/lite/pad.js
+var keys = [];
+function row(y, x2, layout) {
+  for (const token of layout.split(" ")) {
+    const [id, label, w] = token.split(":"), width = Number(w) || 1;
+    if (id !== "_") {
+      const code = /^[A-Z]$/.test(id) ? "Key" + id : /^\d$/.test(id) ? "Digit" + id : id;
+      keys.push({ code, label: label || id, x: x2 + width / 2, y, width });
+    }
+    x2 += width;
+  }
+}
+row(0, 0, "Escape:esc 1 2 3 4 5 6 7 8 9 0 Minus:- Equal:= Backspace:\u232B:2");
+row(1, 0, "Tab:\u21E5:1.5 Q W E R T Y U I O P BracketLeft:[ BracketRight:] Backslash:\\:1.5");
+row(2, 0, "CapsLock:\u21EA:1.75 A S D F G H J K L Semicolon:; Quote:\u02BC Enter:\u21A9:2.25");
+row(3, 0, "ShiftLeft:\u21E7:2.25 Z X C V B N M Comma:, Period:. Slash:/ ShiftRight:\u21E7:1.75 ArrowUp:\u2191");
+row(4, 0, "ControlLeft:\u2303:1.25 AltLeft:\u2325:1.25 MetaLeft:\u2318:1.5 Space:Space:5.5 MetaRight:\u2318:1.5 AltRight:\u2325 ArrowLeft:\u2190 ArrowDown:\u2193 ArrowRight:\u2192");
+var byCode = new Map(keys.map((key, i2) => [key.code, i2]));
+var mint = "#a3e7c7";
+var ink = "#183c35";
+var cream = "#fffdf4";
+function round(c, x2, y, w, h, r, fill) {
+  c.fillStyle = fill;
+  c.beginPath();
+  c.roundRect(x2, y, w, h, r);
+  c.fill();
+}
+var pitch = 53;
+var rowPitch = 43;
+var cx = 632;
+var cy = 876;
+var tilt = 0.68;
+var depth = 69e-5;
+function project(x2, y) {
+  const h = (y - cy) * tilt, k = 1 / (1 - depth * h);
+  return { x: cx + (x2 - cx) * k, y: cy + h * k, k };
+}
+function deskPoint(x2, y) {
+  const k = 1 + depth * (y - cy);
+  return { x: cx + (x2 - cx) / k, y: cy + (y - cy) / (k * tilt) };
+}
+function place(c, x2, y) {
+  const p = project(x2, y);
+  c.transform(p.k, 0, p.k * tilt * depth * (p.x - cx), p.k * p.k * tilt, p.x, p.y);
+}
+function surface(c, x2, y, w, h, r, fill, lip = 0) {
+  c.beginPath();
+  for (const [u, v, start] of [[x2 + w - r, y + r, -1], [x2 + w - r, y + h - r, 0], [x2 + r, y + h - r, 1], [x2 + r, y + r, 2]]) {
+    for (let i2 = 0; i2 <= 10; i2++) {
+      const a = (start + i2 / 10) * Math.PI / 2, p = project(u + r * Math.cos(a), v + r * Math.sin(a));
+      c.lineTo(p.x, p.y + lip);
+    }
+  }
+  c.closePath();
+  c.fillStyle = fill;
+  c.fill();
+}
+function center(key) {
+  return { x: cx + (7.5 - key.x) * pitch, y: cy + (2 - key.y) * rowPitch, w: pitch * key.width - 5 };
+}
+function cap(c, key, down) {
+  const { x: x2, y, w } = center(key);
+  const accent = key.code === "Escape" || key.code === "Enter";
+  const modifier = key.code.startsWith("Meta") || key.code.startsWith("Alt");
+  const fill = down ? "#cbfa89" : accent ? "#286353" : modifier ? mint : key.width > 1 || key.code.startsWith("Arrow") ? "#deeee6" : cream;
+  c.save();
+  place(c, x2, y);
+  round(c, -w / 2, -19, w, 39, 7, down ? ink : "#9fb9af");
+  round(c, -w / 2, -19, w, 36, 7, fill);
+  c.rotate(Math.PI);
+  c.scale(1, 1.33);
+  c.fillStyle = accent && !down ? cream : "#23453d";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.font = "600 " + (key.label.length > 2 ? 14 : 18) + "px -apple-system, system-ui, sans-serif";
+  c.fillText(key.code === "Space" ? "\u2726" : key.label, 0, 0.5, w - 5);
+  c.restore();
+}
+function base(c) {
+  const w = 15 * pitch + 30, h = 5 * rowPitch + 28, l = cx - w / 2, t = cy - h / 2;
+  surface(c, l, t, w, h, 22, "#31554d", 7);
+  surface(c, l, t, w, h, 22, "#31554d");
+  surface(c, l + 2, t + 3, w - 4, h - 6, 20, "#eef6ee");
+  surface(c, l + 9, t + 11, w - 18, h - 22, 15, "#b6cdc4");
+  for (const key of keys) cap(c, key, false);
+}
+var shell = new Path2D("M0 -98 C-39 -98 -55 -73 -54 -39 C-53 -17 -49 1 -50 20 L-52 68 Q-53 88 -34 92 Q0 99 34 92 Q53 88 52 68 L50 20 C49 1 53 -17 54 -39 C55 -73 39 -98 0 -98Z");
+var buttonFace = new Path2D("M2 2 Q23 1 46 -9 L49 69 Q49 86 33 89 Q18 92 2 92Z");
+function mouse(c, x2, y, b) {
+  const pos = project(116 + x2 * 29, 876 + y * 62);
+  c.save();
+  c.translate(pos.x, pos.y);
+  c.rotate(-0.06 * x2);
+  c.scale(pos.k, pos.k * 0.82);
+  c.save();
+  c.translate(0, 5);
+  c.fillStyle = "#31554d";
+  c.fill(shell);
+  c.restore();
+  c.fillStyle = "#b6d7c8";
+  c.fill(shell);
+  c.lineWidth = 1.6;
+  c.strokeStyle = "#31554d";
+  c.stroke(shell);
+  c.save();
+  c.scale(0.94, 0.98);
+  c.fillStyle = cream;
+  c.fill(shell);
+  c.restore();
+  for (const side of [1, -1]) {
+    c.save();
+    c.scale(side, 1);
+    c.fillStyle = b & (side === 1 ? 1 : 2) ? "#68e3b0" : "#d5f3e6";
+    c.fill(buttonFace);
+    c.strokeStyle = "#6c9988";
+    c.stroke(buttonFace);
+    c.restore();
+  }
+  for (const h of [-20, 6]) {
+    round(c, 48, h, 5, 22, 2, "#31554d");
+    round(c, 49, h + 1, 3, 18, 1, "#a3e7c7");
+  }
+  round(c, -11, 15, 22, 51, 10, "#183c35");
+  round(c, -7.5, 19, 15, 41, 7, b & 4 ? mint : "#397663");
+  for (let i2 = 24; i2 < 59; i2 += 5) round(c, -6, i2, 12, 2, 1, "#275849");
+  c.save();
+  c.translate(0, -53);
+  c.rotate(Math.PI);
+  c.strokeStyle = "#286353";
+  c.lineWidth = 6;
+  c.beginPath();
+  c.arc(0, 0, 13, 0, Math.PI * 1.5);
+  c.stroke();
+  c.fillStyle = "#286353";
+  c.fillRect(0, -3, 16, 6);
+  c.restore();
+  c.restore();
+}
+function bubble(c, key, progress, opacity, places) {
+  const point2 = center(key), pos = project(point2.x, point2.y), w = Math.max(69, 25 + key.label.length * 15);
+  const x2 = Math.max(w / 2 + 5, Math.min(1115 - w / 2, pos.x));
+  let y = pos.y - 82;
+  for (const other of places) if (Math.abs(other.x - x2) < (w + other.w) / 2 + 4 && Math.abs(other.y - y) < 74) y = other.y - 76;
+  while (places.some((p) => Math.abs(p.x - x2) < (w + p.w) / 2 + 4 && Math.abs(p.y - y) < 74)) y -= 76;
+  places.push({ x: x2, y, w });
+  c.save();
+  c.globalAlpha = opacity;
+  c.translate(x2, y + 32 * (1 - progress));
+  c.scale(progress, progress);
+  round(c, -w / 2, -34, w, 73, 15, ink);
+  round(c, -w / 2 + 4, -30, w - 8, 64, 12, mint);
+  round(c, -w / 2 + 4, -30, w - 8, 58, 12, cream);
+  c.fillStyle = ink;
+  c.textBaseline = "middle";
+  c.textAlign = "center";
+  c.font = "bold " + (key.label.length > 1 ? 25 : 36) + "px system-ui";
+  c.fillText(key.label, 0, -1, w - 13);
+  c.restore();
+}
+function keyboardScene(output2, ui2) {
+  const $3 = (s) => document.querySelector(s), toggle2 = $3("#scene"), floating = $3("#floatKey");
+  const layer = document.createElement("canvas"), cache2 = document.createElement("canvas"), c = layer.getContext("2d");
+  layer.style.pointerEvents = "none";
+  layer.hidden = true;
+  $3("canvas").after(layer);
+  let enabled = false, show = true, buttons = 0, x2 = 0, y = 0, click = 0, until = 0, previous = "", state;
+  const held = /* @__PURE__ */ new Map(), touches = /* @__PURE__ */ new Map(), animation = /* @__PURE__ */ new Map();
+  function reset() {
+    held.clear();
+    touches.clear();
+    animation.clear();
+    buttons = 0;
+    until = 0;
+    previous = "";
+  }
+  function choose(value) {
+    enabled = value;
+    reset();
+    $3("#stage").classList.toggle("withKeys", enabled);
+    toggle2.setAttribute("aria-pressed", enabled);
+    $3("#padOptions").hidden = !enabled;
+    $3("footer span").textContent = enabled ? "\u952E\u9F20\u5C55\u793A\u4E2D\u3000\u3000\u70B9\u51FB\u53F3\u4E0A\u89D2\u5168\u5C4F\u3000\u3000Esc\u3000\u9000\u51FA\u5168\u5C4F" : "1\u20138\u3000\u8868\u60C5\u3000\u3000 F\u3000\u5168\u5C4F\u3000\u3000 C\u3000\u6821\u51C6\u3000\u3000 Esc\u3000\u9000\u51FA\u5168\u5C4F";
+    $3("#full").title = enabled ? "\u5168\u5C4F\u9884\u89C8" : "\u5168\u5C4F\u9884\u89C8 (F)";
+  }
+  if (!output2) {
+    toggle2.onclick = () => {
+      choose(!enabled);
+      toggle2.blur();
+    };
+    floating.onclick = () => {
+      show = !show;
+      floating.setAttribute("aria-pressed", show);
+      floating.blur();
+    };
+    addEventListener("keydown", (e) => {
+      const id = byCode.get(e.code);
+      if (!enabled || id === void 0 || e.repeat || e.target.closest("input,textarea,select,[contenteditable]")) return;
+      if (!e.metaKey && !e.ctrlKey && ["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"].includes(e.code) && !e.target.matches("button:focus-visible")) e.preventDefault();
+      held.set(id, Infinity);
+    });
+    addEventListener("keyup", (e) => {
+      const id = byCode.get(e.code);
+      if (held.has(id)) held.set(id, performance.now() + 60);
+      if (e.code.startsWith("Meta")) held.clear();
+    });
+    addEventListener("blur", reset);
+    const stage3 = $3("#stage");
+    stage3.addEventListener("pointerdown", (e) => {
+      if (!enabled || e.button || stage3.classList.contains("edit") || e.target.localName !== "canvas") return;
+      const r = layer.getBoundingClientRect(), k = Math.min(r.width / 1120, r.height / 1032);
+      const { x: u, y: v } = deskPoint((e.clientX - r.left - r.width / 2) / k + 560, (e.clientY - r.top - r.height / 2) / k + 500);
+      const id = keys.findIndex((key) => {
+        const { x: x3, y: y2, w } = center(key);
+        return Math.abs(u - x3) <= w / 2 + 1 && Math.abs(v - y2) < rowPitch / 2;
+      });
+      if (id < 0) return;
+      stage3.setPointerCapture(e.pointerId);
+      touches.set(e.pointerId, id);
+      e.stopPropagation();
+    });
+    for (const event of ["pointercancel", "pointerup", "lostpointercapture"]) stage3.addEventListener(event, (e) => {
+      const id = touches.get(e.pointerId);
+      if (id === void 0) return;
+      touches.delete(e.pointerId);
+      if (!held.has(id)) held.set(id, performance.now() + 85);
+    });
+    for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) addEventListener(name, (e) => {
+      if (!enabled || touches.has(e.pointerId)) return;
+      x2 = Math.max(-1, Math.min(1, 2 * e.clientX / innerWidth - 1));
+      y = Math.max(-1, Math.min(1, 2 * e.clientY / innerHeight - 1));
+      if (e.buttons && buttons !== e.buttons) {
+        click = e.buttons;
+        until = performance.now() + 110;
+      }
+      buttons = e.buttons;
+    });
+  }
+  let mx = 0, my = 0;
+  function tick(now, dt, remote2) {
+    if (!output2) {
+      for (const [id, end] of held) if (now > end) held.delete(id);
+      const t = 1 - Math.exp(-30 * dt);
+      mx += (x2 - mx) * t;
+      my += (y - my) * t;
+      state = enabled ? { x: mx, y: my, b: buttons || (now < until ? click : 0), keys: [.../* @__PURE__ */ new Set([...held.keys(), ...touches.values()])], show } : null;
+    } else state = remote2;
+    ui2.setScene(!!state);
+    if (layer.hidden === !!state) {
+      layer.hidden = !state;
+      animation.clear();
+      previous = "";
+    }
+    if (!state) return null;
+    for (const id of state.keys) if (keys[id] && (!animation.has(id) || animation.get(id).end)) animation.set(id, { start: now });
+    for (const [id, a] of animation) {
+      if (!state.keys.includes(id) && !a.end) a.end = Math.max(a.start + 150, now);
+      if (now > a.end + 140) animation.delete(id);
+    }
+    return state;
+  }
+  function paint(now) {
+    if (!state) return;
+    const screen = $3("canvas"), w = screen.width, h = screen.height, k = Math.min(w / 1120, h / 1032);
+    const signature = [w, h, state.x.toFixed(3), state.y.toFixed(3), state.b, state.show, state.keys.join("-")].join();
+    const moving = [...animation.values()].some((a) => a.end || now - a.start < 160);
+    if (!moving && signature === previous) return;
+    previous = moving ? "" : signature;
+    if (cache2.width !== w || cache2.height !== h || !cache2.ready) {
+      cache2.width = layer.width = w;
+      cache2.height = layer.height = h;
+      const b = cache2.getContext("2d");
+      b.setTransform(k, 0, 0, k, w / 2 - 560 * k, h / 2 - 500 * k);
+      base(b);
+      cache2.ready = true;
+    }
+    c.resetTransform();
+    c.clearRect(0, 0, w, h);
+    c.drawImage(cache2, 0, 0);
+    c.setTransform(k, 0, 0, k, w / 2 - 560 * k, h / 2 - 500 * k);
+    mouse(c, state.x, state.y, state.b);
+    for (const id of state.keys) if (keys[id]) cap(c, keys[id], true);
+    const places = [];
+    if (state.show) for (const [id, a] of [...animation].slice(-8)) {
+      const t = Math.min(1, Math.max(0, (now - a.start) / 150)), fade = a.end ? Math.min(1, Math.max(0, (now - a.end) / 140)) : 0;
+      bubble(c, keys[id], 1 - 0.35 * (1 - t) ** 3 + 0.09 * Math.sin(Math.PI * t) - 0.13 * fade, 1 - fade, places);
+    }
+  }
+  return { tick, paint };
+}
+
 // packages/runtime/src/engine/cloth-grid.js
 function sampleLine(line2, fraction) {
   const lengths = [0];
-  for (let i2 = 1; i2 < line2.length; i2++) lengths.push(lengths.at(-1) + Math.hypot(line2[i2][0] - line2[i2 - 1][0], line2[i2][1] - line2[i2 - 1][1]));
+  for (let i3 = 1; i3 < line2.length; i3++) lengths.push(lengths.at(-1) + Math.hypot(line2[i3][0] - line2[i3 - 1][0], line2[i3][1] - line2[i3 - 1][1]));
   const distance2 = Math.max(0, Math.min(1, fraction)) * lengths.at(-1);
-  let i = 1;
-  while (i < line2.length - 1 && lengths[i] < distance2) i++;
-  const t = (distance2 - lengths[i - 1]) / Math.max(1e-9, lengths[i] - lengths[i - 1]);
-  return line2[i - 1].map((v, axis) => v + (line2[i][axis] - v) * t);
+  let i2 = 1;
+  while (i2 < line2.length - 1 && lengths[i2] < distance2) i2++;
+  const t = (distance2 - lengths[i2 - 1]) / Math.max(1e-9, lengths[i2] - lengths[i2 - 1]);
+  return line2[i2 - 1].map((v, axis) => v + (line2[i2][axis] - v) * t);
 }
-var lineLength = (line2) => line2.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - line2[i][0], p[1] - line2[i][1]), 0);
+var lineLength = (line2) => line2.slice(1).reduce((s, p, i2) => s + Math.hypot(p[0] - line2[i2][0], p[1] - line2[i2][1]), 0);
 function crossingFraction(seam, tier) {
   let walked = 0;
   const total = lineLength(seam), hits = [];
-  for (let i = 1; i < seam.length; i++) {
-    const a = seam[i - 1], b = seam[i], dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+  for (let i2 = 1; i2 < seam.length; i2++) {
+    const a = seam[i2 - 1], b = seam[i2], dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
     for (let j = 1; j < tier.length; j++) {
       const c = tier[j - 1], d = tier[j], ex = d[0] - c[0], ey = d[1] - c[1], det = dx * ey - dy * ex;
       if (Math.abs(det) < 1e-9) continue;
@@ -23,7 +313,7 @@ function crossingFraction(seam, tier) {
     }
     walked += length;
   }
-  const unique = hits.filter((v, i) => hits.findIndex((w) => Math.abs(v - w) < 1e-7) === i);
+  const unique = hits.filter((v, i2) => hits.findIndex((w) => Math.abs(v - w) < 1e-7) === i2);
   if (unique.length !== 1) throw new RangeError("Each tier must cross every column exactly once");
   return unique[0];
 }
@@ -33,7 +323,7 @@ function clothGrid(c) {
   const seams = c.seams?.length ? c.seams : Array.from({ length: cols }, (_, k) => [sampleLine(c.waist, k / (cols - 1)), sampleLine(c.hem, k / (cols - 1))]);
   if (custom && seams.some((s) => lineLength(s) < 1)) throw new RangeError("Columns must have nonzero source length");
   const joints = seams.map((line2) => [0, ...c.tiers?.length ? c.tiers.map((t) => crossingFraction(line2, t)) : [0.5], 1]);
-  for (const js of joints) if (js.some((v, i) => i > 0 && v - js[i - 1] < 1e-3)) throw new RangeError("Tier intersections must be ordered from waist to hem, with nonzero links");
+  for (const js of joints) if (js.some((v, i2) => i2 > 0 && v - js[i2 - 1] < 1e-3)) throw new RangeError("Tier intersections must be ordered from waist to hem, with nonzero links");
   const n = joints[0].length - 1;
   const subdivisions = custom ? Math.max(2, Math.ceil(((c.rows ?? 5) - 1) / n)) : 0;
   const rows = custom ? n * subdivisions + 1 : c.rows ?? 5;
@@ -50,7 +340,7 @@ function clothGrid(c) {
   }
   if (custom) for (let r = 0; r < rows - 1; r++) for (let k = 0; k < cols - 1; k++) {
     const a = (r * cols + k) * 2, b = a + 2, d = a + cols * 2, c2 = d + 2;
-    const cross = (i, j, l) => (rest[j] - rest[i]) * (rest[l + 1] - rest[i + 1]) - (rest[j + 1] - rest[i + 1]) * (rest[l] - rest[i]);
+    const cross = (i2, j, l) => (rest[j] - rest[i2]) * (rest[l + 1] - rest[i2 + 1]) - (rest[j + 1] - rest[i2 + 1]) * (rest[l] - rest[i2]);
     if (cross(a, b, c2) <= 1e-6 || cross(a, c2, d) <= 1e-6) throw new RangeError("Columns must be ordered left to right without crossing");
   }
   return { custom, cols, rows, rest, seams, joints, fractions, lengths: seams.map(lineLength), top: seams.map((s) => s[0]) };
@@ -83,13 +373,13 @@ var wholeNumber = (v, p, e) => {
 var string = (v, p, e) => {
   if (typeof v !== "string" || !v.trim()) e.push(`${p}: expected a non-empty string`);
 };
-var array = (item, min = 0, max = Infinity) => (v, p, e) => {
+var array = (item, min = 0, max2 = Infinity) => (v, p, e) => {
   if (!Array.isArray(v)) {
     e.push(`${p}: expected an array`);
     return;
   }
-  if (v.length < min || v.length > max) e.push(`${p}: expected ${min}..${max} items`);
-  v.forEach((x, i) => item(x, `${p}[${i}]`, e));
+  if (v.length < min || v.length > max2) e.push(`${p}: expected ${min}..${max2} items`);
+  v.forEach((x2, i2) => item(x2, `${p}[${i2}]`, e));
 };
 var point = array(number, 2, 2);
 var band = (v, p, e) => {
@@ -264,30 +554,30 @@ function validateRig(value, options = {}) {
   schema(options.draft ?? false)(value, "rig", errors);
   if (errors.length) return errors;
   const rig = value;
-  rig.eyes.forEach((eye, i) => {
+  rig.eyes.forEach((eye, i2) => {
     const curves = ["x0", "x1", "top", "bot"];
     if (options.draft && curves.every((key) => eye[key] === void 0)) return;
     if (curves.some((key) => eye[key] === void 0)) {
-      errors.push(`rig.eyes[${i}]: supply all x0/x1/top/bot fields or omit all in a draft`);
+      errors.push(`rig.eyes[${i2}]: supply all x0/x1/top/bot fields or omit all in a draft`);
       return;
     }
-    if (eye.x0 >= eye.x1) errors.push(`rig.eyes[${i}].x1: must exceed x0`);
-    if (eye.top.some((y, k) => y > eye.bot[k])) errors.push(`rig.eyes[${i}].top: must not exceed bottom curve`);
+    if (eye.x0 >= eye.x1) errors.push(`rig.eyes[${i2}].x1: must exceed x0`);
+    if (eye.top.some((y, k) => y > eye.bot[k])) errors.push(`rig.eyes[${i2}].top: must not exceed bottom curve`);
   });
   if (rig.mesh.fine.x0 >= rig.mesh.fine.x1 || rig.mesh.fine.y0 >= rig.mesh.fine.y1)
     errors.push("rig.mesh.fine: rectangle must have positive area");
   if (rig.view.padTop <= -1 || rig.view.padTop >= 1 || rig.view.padSide <= -0.5)
     errors.push("rig.view: margins must leave a positive viewport");
-  for (const [i, strand] of (rig.strands ?? []).entries()) {
+  for (const [i2, strand] of (rig.strands ?? []).entries()) {
     if (strand.nodes.some((p, j) => j > 0 && p[0] === strand.nodes[j - 1][0] && p[1] === strand.nodes[j - 1][1]))
-      errors.push(`rig.strands[${i}].nodes: consecutive nodes must differ`);
+      errors.push(`rig.strands[${i2}].nodes: consecutive nodes must differ`);
   }
-  for (const [i, accessory] of (rig.accessories ?? []).entries()) {
+  for (const [i2, accessory] of (rig.accessories ?? []).entries()) {
     if (accessory.box[0] < 0 || accessory.box[1] < 0 || accessory.box[2] > rig.image.width || accessory.box[3] > rig.image.height)
-      errors.push(`rig.accessories[${i}].box: rectangle must stay inside the image`);
-    if (accessory.split <= 0 || accessory.split >= 1) errors.push(`rig.accessories[${i}].split: must be strictly between 0 and 1`);
-    if (accessory.pivot.every((n, k) => n === accessory.tip[k])) errors.push(`rig.accessories[${i}].tip: must differ from pivot`);
-    if (accessory.box[0] >= accessory.box[2] || accessory.box[1] >= accessory.box[3]) errors.push(`rig.accessories[${i}].box: rectangle must have positive area`);
+      errors.push(`rig.accessories[${i2}].box: rectangle must stay inside the image`);
+    if (accessory.split <= 0 || accessory.split >= 1) errors.push(`rig.accessories[${i2}].split: must be strictly between 0 and 1`);
+    if (accessory.pivot.every((n, k) => n === accessory.tip[k])) errors.push(`rig.accessories[${i2}].tip: must differ from pivot`);
+    if (accessory.box[0] >= accessory.box[2] || accessory.box[1] >= accessory.box[3]) errors.push(`rig.accessories[${i2}].box: rectangle must have positive area`);
   }
   const clothNames = /* @__PURE__ */ new Set();
   if (rig.legs) {
@@ -298,7 +588,7 @@ function validateRig(value, options = {}) {
       if (!(legs.band[0] < b.hip[1] && b.hip[1] < b.knee[1] && b.knee[1] < b.ankle[1]))
         errors.push(`rig.legs.${side}: require band start < hip y < knee y < ankle y`);
     }
-    if (legs.split.some((p, i) => i > 0 && p[1] <= legs.split[i - 1][1]))
+    if (legs.split.some((p, i2) => i2 > 0 && p[1] <= legs.split[i2 - 1][1]))
       errors.push("rig.legs.split: y coordinates must increase");
   }
   if (rig.arms) {
@@ -309,38 +599,38 @@ function validateRig(value, options = {}) {
       if (!(arm.shoulder[1] < arm.elbow[1] && arm.elbow[1] < arm.wrist[1]))
         errors.push(`${path}: require shoulder y < elbow y < wrist y`);
       for (const [key, points] of Object.entries({ shoulder: [arm.shoulder], elbow: [arm.elbow], wrist: [arm.wrist], split: arm.split })) {
-        if (points.some(([x, y]) => x < 0 || y < 0 || x >= rig.image.width || y >= rig.image.height))
+        if (points.some(([x2, y]) => x2 < 0 || y < 0 || x2 >= rig.image.width || y >= rig.image.height))
           errors.push(`${path}.${key}: points must stay inside the image`);
       }
-      if (arm.split.some((p, i) => i > 0 && p[1] <= arm.split[i - 1][1])) {
+      if (arm.split.some((p, i2) => i2 > 0 && p[1] <= arm.split[i2 - 1][1])) {
         errors.push(`${path}.split: y coordinates must increase`);
       } else {
         const splitX = (y) => {
-          let i = 0;
-          while (i < arm.split.length - 2 && y > arm.split[i + 1][1]) i++;
-          const a = arm.split[i], b = arm.split[i + 1];
+          let i2 = 0;
+          while (i2 < arm.split.length - 2 && y > arm.split[i2 + 1][1]) i2++;
+          const a = arm.split[i2], b = arm.split[i2 + 1];
           const t = Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1])));
           return a[0] + (b[0] - a[0]) * t;
         };
-        if ([arm.elbow, arm.wrist].some(([x, y]) => side === "left" ? splitX(y) <= x : splitX(y) >= x))
+        if ([arm.elbow, arm.wrist].some(([x2, y]) => side === "left" ? splitX(y) <= x2 : splitX(y) >= x2))
           errors.push(`${path}.split: must lie on the body side of elbow and wrist`);
       }
     }
   }
-  for (const [i, cloth] of (rig.cloth ?? []).entries()) {
+  for (const [i2, cloth] of (rig.cloth ?? []).entries()) {
     if (!/^[A-Za-z0-9_-]+$/.test(cloth.name) || clothNames.has(cloth.name))
-      errors.push(`rig.cloth[${i}].name: must be a unique layer-safe name`);
+      errors.push(`rig.cloth[${i2}].name: must be a unique layer-safe name`);
     if (cloth.parent !== void 0 && !clothNames.has(cloth.parent))
-      errors.push(`rig.cloth[${i}].parent: must name an earlier cloth entry`);
+      errors.push(`rig.cloth[${i2}].parent: must name an earlier cloth entry`);
     if ((cloth.columns ?? 2) < 2 || (cloth.rows ?? 2) < 2)
-      errors.push(`rig.cloth[${i}]: columns and rows must be at least 2`);
-    if (cloth.seams?.length === 1) errors.push(`rig.cloth[${i}].seams: at least two columns required`);
+      errors.push(`rig.cloth[${i2}]: columns and rows must be at least 2`);
+    if (cloth.seams?.length === 1) errors.push(`rig.cloth[${i2}].seams: at least two columns required`);
     if (cloth.seams?.length || cloth.tiers?.length) {
-      if (cloth.seams?.some((s) => s.some((p, j) => j > 0 && p[1] <= s[j - 1][1]))) errors.push(`rig.cloth[${i}].seams: y must increase from waist to hem`);
+      if (cloth.seams?.some((s) => s.some((p, j) => j > 0 && p[1] <= s[j - 1][1]))) errors.push(`rig.cloth[${i2}].seams: y must increase from waist to hem`);
       try {
         clothGrid(cloth);
       } catch (error) {
-        errors.push(`rig.cloth[${i}]: ${error instanceof Error ? error.message : String(error)}`);
+        errors.push(`rig.cloth[${i2}]: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     clothNames.add(cloth.name);
@@ -355,8 +645,8 @@ ${errors.join("\n")}`);
 }
 
 // packages/runtime/src/engine/head-outline.js
-var sstep = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+var sstep = (a, b, x2) => {
+  const t = Math.min(1, Math.max(0, (x2 - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 var DEFAULT_FEATHER = 16;
@@ -364,30 +654,30 @@ function createHeadSideFade(head) {
   const outline = head?.weightOutline;
   if (!Array.isArray(outline) || outline.length < 3) return null;
   const feather = Number.isFinite(head.weightFeather) && head.weightFeather > 0 ? head.weightFeather : DEFAULT_FEATHER;
-  function outsideBy(x, y) {
+  function outsideBy(x2, y) {
     let inside = false, best = Infinity;
-    for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
-      const [ax, ay] = outline[j], [bx, by] = outline[i];
-      if (ay > y !== by > y && x < ax + (y - ay) * (bx - ax) / (by - ay)) inside = !inside;
+    for (let i2 = 0, j = outline.length - 1; i2 < outline.length; j = i2++) {
+      const [ax, ay] = outline[j], [bx, by] = outline[i2];
+      if (ay > y !== by > y && x2 < ax + (y - ay) * (bx - ax) / (by - ay)) inside = !inside;
       const vx = bx - ax, vy = by - ay;
-      const u = Math.min(1, Math.max(0, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1)));
-      best = Math.min(best, Math.hypot(x - ax - vx * u, y - ay - vy * u));
+      const u = Math.min(1, Math.max(0, ((x2 - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1)));
+      best = Math.min(best, Math.hypot(x2 - ax - vx * u, y - ay - vy * u));
     }
     return inside ? 0 : best;
   }
-  return (x, y) => 1 - sstep(0, feather, outsideBy(x, y));
+  return (x2, y) => 1 - sstep(0, feather, outsideBy(x2, y));
 }
 
 // packages/runtime/src/engine/legs.js
-var clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-var smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
+var clamp = (x2, a, b) => Math.max(a, Math.min(b, x2));
+var smooth = (a, b, x2) => {
+  const t = clamp((x2 - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
 var distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 var rotate = (p, o, a) => {
-  const x = p[0] - o[0], y = p[1] - o[1], c = Math.cos(a), s = Math.sin(a);
-  return [o[0] + x * c - y * s, o[1] + x * s + y * c];
+  const x2 = p[0] - o[0], y = p[1] - o[1], c = Math.cos(a), s = Math.sin(a);
+  return [o[0] + x2 * c - y * s, o[1] + x2 * s + y * c];
 };
 function boneMatrix(a, b, targetA, targetB) {
   const length = distance(a, b), targetLength = distance(targetA, targetB);
@@ -406,13 +696,13 @@ var transform = (p, m) => [m[0] * p[0] + m[1] * p[1] + m[4], m[2] * p[0] + m[3] 
 var LEG_DEFAULTS = Object.freeze({ spine: 0.7, bob: 2, twist: 0 });
 function createLegs(legs, body, head = null) {
   if (!legs) return null;
-  const bones = [legs.left, legs.right].map((leg, i) => {
+  const bones = [legs.left, legs.right].map((leg, i2) => {
     const projectedU = distance(leg.hip, leg.knee), projectedV = distance(leg.knee, leg.ankle);
-    const depth = Math.min(projectedU, projectedV) * 0.05;
-    const u = Math.hypot(projectedU, depth), v = Math.hypot(projectedV, depth);
+    const depth2 = Math.min(projectedU, projectedV) * 0.05;
+    const u = Math.hypot(projectedU, depth2), v = Math.hypot(projectedV, depth2);
     const dx = leg.ankle[0] - leg.hip[0], dy = leg.ankle[1] - leg.hip[1];
     const cross = dx * (leg.knee[1] - leg.hip[1]) - dy * (leg.knee[0] - leg.hip[0]);
-    return { ...leg, u, v, depth, lateral: cross / Math.hypot(dx, dy), side: Math.sign(cross) || (i ? 1 : -1) };
+    return { ...leg, u, v, depth: depth2, lateral: cross / Math.hypot(dx, dy), side: Math.sign(cross) || (i2 ? 1 : -1) };
   });
   const headSide = createHeadSideFade(head);
   const hasTwist = (legs.twist ?? 0) > 0, maxYaw = (legs.twist ?? 0) * Math.PI / 180;
@@ -420,8 +710,8 @@ function createLegs(legs, body, head = null) {
   const shoulderRadius = Math.max(body.chest.rx, ...body.shoulders.map((s) => Math.abs(s.cx - body.chest.cx) + s.rx));
   const yaw = [0, 0], yawVelocity = [0, 0];
   let yawAcceleration = 0;
-  const yawOffset = (x, center, radius, angle) => {
-    const dx = x - center, front = Math.max(0, 1 - (dx / radius) ** 2);
+  const yawOffset = (x2, center2, radius, angle) => {
+    const dx = x2 - center2, front = Math.max(0, 1 - (dx / radius) ** 2);
     return dx * (Math.cos(angle) - 1) + radius * 0.75 * front * front * Math.sin(angle);
   };
   const drive = [0, 0, 0], velocity = [0, 0, 0];
@@ -445,15 +735,15 @@ function createLegs(legs, body, head = null) {
       const targetBob = (legs.bob ?? LEG_DEFAULTS.bob) * Math.min(1, Math.abs(ws2 - lastWeight) / time / 1.5);
       const count2 = Math.ceil(time * 240), h = time / count2;
       for (let n = 0; n < count2; n++) {
-        for (let i = 0; i < 3; i++) {
-          const target = i ? drive[i - 1] : ws2;
-          velocity[i] += (24 * 24 * (target - drive[i]) - 2 * 0.9 * 24 * velocity[i]) * h;
-          drive[i] += velocity[i] * h;
+        for (let i2 = 0; i2 < 3; i2++) {
+          const target = i2 ? drive[i2 - 1] : ws2;
+          velocity[i2] += (24 * 24 * (target - drive[i2]) - 2 * 0.9 * 24 * velocity[i2]) * h;
+          drive[i2] += velocity[i2] * h;
         }
-        if (hasTwist) for (let i = 0; i < 2; i++) {
-          const target = i ? yaw[0] : targetYaw;
-          yawVelocity[i] += (14 * 14 * (target - yaw[i]) - 2 * 0.95 * 14 * yawVelocity[i]) * h;
-          yaw[i] += yawVelocity[i] * h;
+        if (hasTwist) for (let i2 = 0; i2 < 2; i2++) {
+          const target = i2 ? yaw[0] : targetYaw;
+          yawVelocity[i2] += (14 * 14 * (target - yaw[i2]) - 2 * 0.95 * 14 * yawVelocity[i2]) * h;
+          yaw[i2] += yawVelocity[i2] * h;
         }
         bobVelocity += (24 * 24 * (targetBob - bob) - 2 * 0.9 * 24 * bobVelocity) * h;
         bob += bobVelocity * h;
@@ -481,19 +771,19 @@ function createLegs(legs, body, head = null) {
       return q;
     };
     const hips = bones.map((b) => pelvisPoint(b.hip));
-    const lateral = bones.map((b, i) => b.lateral + b.side * legs.bend * Math.max(0, i ? -ws2 : ws2) ** 2);
+    const lateral = bones.map((b, i2) => b.lateral + b.side * legs.bend * Math.max(0, i2 ? -ws2 : ws2) ** 2);
     const strength = ws2 * ws2 + (bx / 10) ** 2;
     const width = legs.bend ** 2 / Math.min(...bones.map((b) => b.u + b.v)) * strength;
-    const positive2 = (x) => (x + Math.hypot(x, width)) / 2;
+    const positive2 = (x2) => (x2 + Math.hypot(x2, width)) / 2;
     let drop = bob + legs.bend ** 2 / Math.min(...bones.map((b) => b.u + b.v)) * ws2 * ws2;
-    for (let i = 0; i < bones.length; i++) {
-      const b = bones[i], h = hips[i], dx = h[0] - b.ankle[0];
-      const reach = Math.sqrt(Math.max(0, b.u * b.u - lateral[i] ** 2)) + Math.sqrt(Math.max(0, b.v * b.v - lateral[i] ** 2));
+    for (let i2 = 0; i2 < bones.length; i2++) {
+      const b = bones[i2], h = hips[i2], dx = h[0] - b.ankle[0];
+      const reach = Math.sqrt(Math.max(0, b.u * b.u - lateral[i2] ** 2)) + Math.sqrt(Math.max(0, b.v * b.v - lateral[i2] ** 2));
       const required = b.ankle[1] - Math.sqrt(Math.max(0, reach * reach - dx * dx)) - h[1];
       drop += positive2(required - drop);
     }
-    const solved = bones.map((b, i) => {
-      const hip = [hips[i][0], hips[i][1] + drop], ankle = b.ankle;
+    const solved = bones.map((b, i2) => {
+      const hip = [hips[i2][0], hips[i2][1] + drop], ankle = b.ankle;
       if (!ws2 && !bx && !bob && !pelvisYaw) return {
         hip: b.hip,
         knee: b.knee,
@@ -508,16 +798,16 @@ function createLegs(legs, body, head = null) {
       const along = (b.u * b.u - b.v * b.v + d * d) / (2 * d);
       const height = Math.sqrt(Math.max(0, b.u * b.u - along * along));
       const knee = [
-        hip[0] + dx / d * along - dy / d * lateral[i],
-        hip[1] + dy / d * along + dx / d * lateral[i]
+        hip[0] + dx / d * along - dy / d * lateral[i2],
+        hip[1] + dy / d * along + dx / d * lateral[i2]
       ];
-      const depth = Math.sqrt(Math.max(0, height * height - lateral[i] ** 2));
+      const depth2 = Math.sqrt(Math.max(0, height * height - lateral[i2] ** 2));
       return {
         hip,
         knee,
         ankle,
         hip3: [...hip, 0],
-        knee3: [...knee, depth],
+        knee3: [...knee, depth2],
         ankle3: [...ankle, 0],
         upper: boneMatrix(b.hip, b.knee, hip, knee),
         lower: boneMatrix(b.knee, b.ankle, knee, ankle)
@@ -537,19 +827,19 @@ function createLegs(legs, body, head = null) {
   }
   function splitX(y) {
     const line2 = legs.split;
-    let i = 0;
-    while (i < line2.length - 2 && y > line2[i + 1][1]) i++;
-    const a = line2[i], b = line2[i + 1], t = clamp((y - a[1]) / (b[1] - a[1]), 0, 1);
+    let i2 = 0;
+    while (i2 < line2.length - 2 && y > line2[i2 + 1][1]) i2++;
+    const a = line2[i2], b = line2[i2 + 1], t = clamp((y - a[1]) / (b[1] - a[1]), 0, 1);
     return a[0] + (b[0] - a[0]) * t;
   }
-  function weights(x, y) {
-    const right = y >= legs.split[0][1] ? Number(x >= splitX(y)) : smooth(splitX(y) - 4, splitX(y) + 4, x);
+  function weights(x2, y) {
+    const right = y >= legs.split[0][1] ? Number(x2 >= splitX(y)) : smooth(splitX(y) - 4, splitX(y) + 4, x2);
     const perBone = bones.map((b) => ({
       leg: smooth(legs.band[0], b.hip[1], y),
       shin: smooth(b.knee[1] - 45, b.knee[1] + 45, y),
       pin: 1 - smooth(b.ankle[1] - 55, b.ankle[1], y)
     }));
-    return headSide ? { right, perBone, headSide: headSide(x, y) } : { right, perBone };
+    return headSide ? { right, perBone, headSide: headSide(x2, y) } : { right, perBone };
   }
   function apply(p, _x, y, w, P) {
     const F = frame2(P);
@@ -572,9 +862,9 @@ function createLegs(legs, body, head = null) {
     const side = w.headSide ?? 1;
     if (head) {
       const weight = (1 - smooth(...head.weightBand, y)) * side;
-      const center = bodyPoint([head.pivotX, head.pivotY]);
+      const center2 = bodyPoint([head.pivotX, head.pivotY]);
       const correction = -legs.tilt * (1 - rejection) * F.trunk.head * weight;
-      const q = rotate(counter, center, correction);
+      const q = rotate(counter, center2, correction);
       counter[0] = q[0] + legs.shift * 1.12 * (F.trunk.head - F.trunk.chest) * weight;
       counter[1] = q[1];
     }
@@ -582,19 +872,19 @@ function createLegs(legs, body, head = null) {
       const waistY = body.chest.cy + Math.max(40, (legs.pelvis[1] - body.chest.cy) * 0.5);
       const blend = smooth(body.chest.cy, waistY, y);
       const angle = F.twist.shoulder + (F.twist.pelvis - F.twist.shoulder) * blend;
-      const center = body.chest.cx + (legs.pelvis[0] - body.chest.cx) * blend;
+      const center2 = body.chest.cx + (legs.pelvis[0] - body.chest.cx) * blend;
       const radius = shoulderRadius + (pelvisRadius - shoulderRadius) * blend;
       const headRejection = !head ? 1 : side === 1 ? smooth(...head.weightBand, y) : 1 - (1 - smooth(...head.weightBand, y)) * side;
-      counter[0] += yawOffset(_x, center, radius, angle) * headRejection;
+      counter[0] += yawOffset(_x, center2, radius, angle) * headRejection;
     }
     let dx = 0, dy = 0;
-    bones.forEach((_b, i) => {
-      const f = F.bones[i], bw = w.perBone[i];
+    bones.forEach((_b2, i2) => {
+      const f = F.bones[i2], bw = w.perBone[i2];
       const thigh = transform(p, f.upper);
       const shin = transform(p, f.lower);
       const qx = thigh[0] + (shin[0] - thigh[0]) * bw.shin;
       const qy = thigh[1] + (shin[1] - thigh[1]) * bw.shin;
-      const side2 = i ? w.right : 1 - w.right;
+      const side2 = i2 ? w.right : 1 - w.right;
       dx += ((counter[0] - p[0]) * (1 - bw.leg) + (qx - p[0]) * bw.leg) * bw.pin * side2;
       dy += ((counter[1] - p[1]) * (1 - bw.leg) + (qy - p[1]) * bw.leg) * bw.pin * side2;
     });
@@ -608,15 +898,15 @@ function createLegs(legs, body, head = null) {
 }
 
 // packages/runtime/src/engine/arms.js
-var clamp2 = (x, a, b) => Math.max(a, Math.min(b, x));
-var finite = (x, fallback = 0) => Number.isFinite(x) ? x : fallback;
-var smooth2 = (a, b, x) => {
-  const t = clamp2((x - a) / Math.max(1e-6, b - a), 0, 1);
+var clamp2 = (x2, a, b) => Math.max(a, Math.min(b, x2));
+var finite = (x2, fallback = 0) => Number.isFinite(x2) ? x2 : fallback;
+var smooth2 = (a, b, x2) => {
+  const t = clamp2((x2 - a) / Math.max(1e-6, b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
 var rotate2 = (p, o, a) => {
-  const x = p[0] - o[0], y = p[1] - o[1], c = Math.cos(a), s = Math.sin(a);
-  return [o[0] + x * c - y * s, o[1] + x * s + y * c];
+  const x2 = p[0] - o[0], y = p[1] - o[1], c = Math.cos(a), s = Math.sin(a);
+  return [o[0] + x2 * c - y * s, o[1] + x2 * s + y * c];
 };
 var ARM_DEFAULTS = Object.freeze({ swing: 4, bend: 6, inward: 0.4 });
 function createArms(arms, body, _legs = null) {
@@ -626,18 +916,18 @@ function createArms(arms, body, _legs = null) {
   const inward = clamp2(finite(arms.inward, ARM_DEFAULTS.inward), 0, 1);
   const bones = [arms.left, arms.right];
   function splitX(line2, y) {
-    let i = 0;
-    while (i < line2.length - 2 && y > line2[i + 1][1]) i++;
-    const a = line2[i], b = line2[i + 1];
+    let i2 = 0;
+    while (i2 < line2.length - 2 && y > line2[i2 + 1][1]) i2++;
+    const a = line2[i2], b = line2[i2 + 1];
     const t = clamp2((y - a[1]) / Math.max(1e-6, b[1] - a[1]), 0, 1);
     return a[0] + (b[0] - a[0]) * t;
   }
-  function weights(x, y) {
-    return bones.map((b, i) => {
+  function weights(x2, y) {
+    return bones.map((b, i2) => {
       const upper = Math.max(1, b.elbow[1] - b.shoulder[1]);
       const lower = Math.max(1, b.wrist[1] - b.elbow[1]);
       const band2 = Math.max(1, Math.min(upper, lower, body.chest.ry) * 0.2);
-      const boundary = splitX(b.split, y), outside = i ? x - boundary : boundary - x;
+      const boundary = splitX(b.split, y), outside = i2 ? x2 - boundary : boundary - x2;
       const hard = Number(outside >= 0), soft = smooth2(-band2, band2, outside);
       const gap = smooth2(b.split[0][1] - band2, b.split[0][1], y);
       const membership = soft + (hard - soft) * gap;
@@ -648,8 +938,8 @@ function createArms(arms, body, _legs = null) {
     });
   }
   function frame2(P, move = (p) => [...p]) {
-    return bones.map((b, i) => {
-      const side = i ? "R" : "L", sign = i ? -1 : 1;
+    return bones.map((b, i2) => {
+      const side = i2 ? "R" : "L", sign = i2 ? -1 : 1;
       const value = clamp2(finite(P[`armSwing${side}`]), -1, 1);
       return {
         shoulder: move(b.shoulder),
@@ -662,13 +952,13 @@ function createArms(arms, body, _legs = null) {
   }
   function apply(p, _x, _y, w, P, F = frame2(P)) {
     const original = [...p];
-    F.forEach((b, i) => {
-      if (!w[i].arm || !b.swing && !b.bend) return;
+    F.forEach((b, i2) => {
+      if (!w[i2].arm || !b.swing && !b.bend) return;
       const upper = b.swing ? rotate2(original, b.shoulder, b.swing) : original;
       const elbow = b.swing ? rotate2(b.elbow, b.shoulder, b.swing) : b.elbow;
       const lower = b.bend ? rotate2(upper, elbow, b.bend) : upper;
-      p[0] += (upper[0] - original[0] + (lower[0] - upper[0]) * w[i].forearm) * w[i].arm;
-      p[1] += (upper[1] - original[1] + (lower[1] - upper[1]) * w[i].forearm) * w[i].arm;
+      p[0] += (upper[0] - original[0] + (lower[0] - upper[0]) * w[i2].forearm) * w[i2].arm;
+      p[1] += (upper[1] - original[1] + (lower[1] - upper[1]) * w[i2].forearm) * w[i2].arm;
     });
   }
   return { weights, frame: frame2, apply };
@@ -703,12 +993,12 @@ var PARAMS = [
 ];
 function createRig(rig) {
   const IMG = { w: rig.image.width, h: rig.image.height };
-  const gaussian2 = (x, y, a) => a ? Math.exp(-(((x - a.cx) / a.rx) ** 2 + ((y - a.cy) / a.ry) ** 2)) : 0;
+  const gaussian2 = (x2, y, a) => a ? Math.exp(-(((x2 - a.cx) / a.rx) ** 2 + ((y - a.cy) / a.ry) ** 2)) : 0;
   const EYE_N = 24;
   const EYES = rig.eyes;
   function sampled(arr, u) {
-    const f = Math.min(1, Math.max(0, u)) * (EYE_N - 1), i = Math.min(Math.floor(f), EYE_N - 2), t = f - i;
-    return arr[i] + (arr[i + 1] - arr[i]) * t;
+    const f = Math.min(1, Math.max(0, u)) * (EYE_N - 1), i2 = Math.min(Math.floor(f), EYE_N - 2), t = f - i2;
+    return arr[i2] + (arr[i2 + 1] - arr[i2]) * t;
   }
   function eyeLidsRaw(e, u, open, smile) {
     u = Math.min(1, Math.max(0, u));
@@ -720,19 +1010,19 @@ function createRig(rig) {
     return [(closed - top) * Math.max(b, -0.07), b > 0 ? (closed - bot) * b * smile : 0];
   }
   const LID_TAPS = [[-2, 1], [-1, 2], [0, 3], [1, 2], [2, 1]], LID_STEP = 5;
-  function eyeLids(e, x, open, smile) {
+  function eyeLids(e, x2, open, smile) {
     let du = 0, db = 0;
     for (const [k, w] of LID_TAPS) {
-      const [a, c] = eyeLidsRaw(e, (x + k * LID_STEP - e.x0) / (e.x1 - e.x0), open, smile);
+      const [a, c] = eyeLidsRaw(e, (x2 + k * LID_STEP - e.x0) / (e.x1 - e.x0), open, smile);
       du += a * w / 9;
       db += c * w / 9;
     }
-    const u = Math.min(1, Math.max(0, (x - e.x0) / (e.x1 - e.x0)));
+    const u = Math.min(1, Math.max(0, (x2 - e.x0) / (e.x1 - e.x0)));
     const top = sampled(e.top, u), bot = sampled(e.bot, u);
     return { top, bot, b: 1 - open, lid: top + du, bc: bot + db };
   }
-  function eyePartY(e, part, x, y, open, smile) {
-    const L = eyeLids(e, x, open, smile);
+  function eyePartY(e, part, x2, y, open, smile) {
+    const L = eyeLids(e, x2, open, smile);
     if (part === "lash") return L.lid - (L.top - y) * (1 - 0.3 * Math.min(1, Math.max(0, L.b)));
     if (part === "low") return y + (L.bc - L.bot);
     if (part === "crease") return y + (L.lid - L.top) * 0.22;
@@ -750,82 +1040,82 @@ function createRig(rig) {
   const BODY = rig.body;
   const LEGS = createLegs(rig.legs, BODY, HEAD);
   const ARMS = createArms(rig.arms, BODY, rig.legs);
-  const sstep3 = (a, b, x) => {
-    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const sstep3 = (a, b, x2) => {
+    const t = Math.min(1, Math.max(0, (x2 - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
   const sideFade = createHeadSideFade(HEAD) ?? (() => 1);
-  function headWeight(x, y) {
-    return (1 - sstep3(...HEAD.weightBand, y)) * sideFade(x, y);
+  function headWeight(x2, y) {
+    return (1 - sstep3(...HEAD.weightBand, y)) * sideFade(x2, y);
   }
-  function turnWeight(x, y) {
-    return (1 - sstep3(...HEAD.turnBand, y)) * sideFade(x, y);
+  function turnWeight(x2, y) {
+    return (1 - sstep3(...HEAD.turnBand, y)) * sideFade(x2, y);
   }
   const STRANDS = rig.strands ?? [];
-  function onPolyline(x, y, nodes) {
+  function onPolyline(x2, y, nodes) {
     let best = Infinity, bt = 0;
     const n = nodes.length - 1;
-    for (let i = 0; i < n; i++) {
-      const [ax, ay] = nodes[i], [bx, by] = nodes[i + 1];
+    for (let i2 = 0; i2 < n; i2++) {
+      const [ax, ay] = nodes[i2], [bx, by] = nodes[i2 + 1];
       const vx = bx - ax, vy = by - ay;
-      const u = Math.min(1, Math.max(0, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)));
-      const d = Math.hypot(x - ax - vx * u, y - ay - vy * u);
+      const u = Math.min(1, Math.max(0, ((x2 - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)));
+      const d = Math.hypot(x2 - ax - vx * u, y - ay - vy * u);
       if (d < best) {
         best = d;
-        bt = (i + u) / n;
+        bt = (i2 + u) / n;
       }
     }
     return [best, bt];
   }
-  function strandWeights(x, y, hair) {
+  function strandWeights(x2, y, hair) {
     if (hair < 0.02) return [];
     const hits = [];
     let sum = 0;
-    STRANDS.forEach((s, i) => {
-      const [d, t] = onPolyline(x, y, s.nodes);
+    STRANDS.forEach((s, i2) => {
+      const [d, t] = onPolyline(x2, y, s.nodes);
       const g = Math.exp(-((d / s.sigma) ** 2));
       if (g < 0.02) return;
-      hits.push([i, g, t]);
+      hits.push([i2, g, t]);
       sum += g;
     });
     const norm = Math.max(1, sum);
-    return hits.map(([i, g, t]) => [i, hair * g / norm * sstep3(0.04, 0.55, t), t]);
+    return hits.map(([i2, g, t]) => [i2, hair * g / norm * sstep3(0.04, 0.55, t), t]);
   }
-  function baseWeights(x, y, hair = 1) {
+  function baseWeights(x2, y, hair = 1) {
     return {
-      head: headWeight(x, y),
-      turn: turnWeight(x, y),
-      strands: strandWeights(x, y, hair),
-      bunL: gaussian2(x, y, rig.buns?.bunL),
-      bunR: gaussian2(x, y, rig.buns?.bunR),
-      brow: gaussian2(x, y, rig.face.brow) * (1 - sstep3(...rig.face.brow.band, y)),
+      head: headWeight(x2, y),
+      turn: turnWeight(x2, y),
+      strands: strandWeights(x2, y, hair),
+      bunL: gaussian2(x2, y, rig.buns?.bunL),
+      bunR: gaussian2(x2, y, rig.buns?.bunR),
+      brow: gaussian2(x2, y, rig.face.brow) * (1 - sstep3(...rig.face.brow.band, y)),
       // chin below the mouth line drops a little when the mouth opens
-      jaw: gaussian2(x, y, rig.face.jaw) * sstep3(...rig.face.jaw.band, y),
+      jaw: gaussian2(x2, y, rig.face.jaw) * sstep3(...rig.face.jaw.band, y),
       // per-feature depth for head turns (nose sticks out most, ears sit at the back)
-      nose: gaussian2(x, y, rig.face.nose),
-      mouth: gaussian2(x, y, rig.face.mouth),
-      eyeA: gaussian2(x, y, rig.face.eyeA),
-      eyeB: gaussian2(x, y, rig.face.eyeB),
-      earR: gaussian2(x, y, rig.face.earR),
-      earL: gaussian2(x, y, rig.face.earL),
-      chest: gaussian2(x, y, BODY.chest),
+      nose: gaussian2(x2, y, rig.face.nose),
+      mouth: gaussian2(x2, y, rig.face.mouth),
+      eyeA: gaussian2(x2, y, rig.face.eyeA),
+      eyeB: gaussian2(x2, y, rig.face.eyeB),
+      earR: gaussian2(x2, y, rig.face.earR),
+      earL: gaussian2(x2, y, rig.face.earL),
+      chest: gaussian2(x2, y, BODY.chest),
       breath: 1 - sstep3(...BODY.breathBand, y),
-      shoulder: BODY.shoulders.reduce((sum, area) => sum + gaussian2(x, y, area), 0),
-      ...LEGS && { legs: LEGS.weights(x, y) },
-      ...ARMS && { arms: ARMS.weights(x, y) }
+      shoulder: BODY.shoulders.reduce((sum, area) => sum + gaussian2(x2, y, area), 0),
+      ...LEGS && { legs: LEGS.weights(x2, y) },
+      ...ARMS && { arms: ARMS.weights(x2, y) }
     };
   }
-  function turnOffset(x, y, ax, ay) {
-    const nx = (x - HEAD.cx) / HEAD.rx, ny = (y - HEAD.cy) / HEAD.ry;
+  function turnOffset(x2, y, ax, ay) {
+    const nx = (x2 - HEAD.cx) / HEAD.rx, ny = (y - HEAD.cy) / HEAD.ry;
     const t = 1 - nx * nx - ny * ny;
     if (t <= 0) return [0, 0];
     const d = sstep3(0, 0.84, t);
     return [ax * HEAD.shiftX * d, -ay * HEAD.shiftY * d];
   }
-  function rotateAround(p, cx, cy, a) {
-    const c = Math.cos(a), s = Math.sin(a), dx = p[0] - cx, dy = p[1] - cy;
-    p[0] = cx + dx * c - dy * s;
-    p[1] = cy + dx * s + dy * c;
+  function rotateAround(p, cx2, cy2, a) {
+    const c = Math.cos(a), s = Math.sin(a), dx = p[0] - cx2, dy = p[1] - cy2;
+    p[0] = cx2 + dx * c - dy * s;
+    p[1] = cy2 + dx * s + dy * c;
   }
   function applyHead(p, w, P, wTurn = w) {
     const o = turnOffset(p[0], p[1], P.angleX / 30, P.angleY / 30);
@@ -850,14 +1140,39 @@ function createRig(rig) {
     }
   }
   let armKey, armFrame;
-  function deformBase(x, y, w, P, phys, out) {
+  function updateArmFrame(P) {
+    const legFrame = LEGS?.frame(P);
+    if (armKey && armKey[0] === P.angleX && armKey[1] === P.angleY && armKey[2] === P.angleZ && armKey[3] === P.bodyAngleX && armKey[4] === P.bodyAngleZ && armKey[5] === P.breath && armKey[6] === P.armSwingL && armKey[7] === P.armSwingR && armKey[8] === P.elbowBendL && armKey[9] === P.elbowBendR && armKey[10] === legFrame) return;
+    armKey = [
+      P.angleX,
+      P.angleY,
+      P.angleZ,
+      P.bodyAngleX,
+      P.bodyAngleZ,
+      P.breath,
+      P.armSwingL,
+      P.armSwingR,
+      P.elbowBendL,
+      P.elbowBendR,
+      legFrame
+    ];
+    armFrame = ARMS.frame(P, (point2) => {
+      const q = [0.5, 0.5], a = baseWeights(point2[0], point2[1], 0);
+      q[0] = point2[0];
+      q[1] = point2[1];
+      applyHead(q, a.head, P, a.turn);
+      applyBody(q, point2[1], P, a.chest, a.breath, a.shoulder, a.legs);
+      return q;
+    });
+  }
+  function deformBase(x2, y, w, P, phys, out) {
     const p = out;
-    p[0] = x;
+    p[0] = x2;
     p[1] = y;
     if (LEGS && !LEGS.pin(y)) return p;
     const g = phys.gain;
-    for (const [i, wi, t] of w.strands) {
-      const o = phys.strands?.[i];
+    for (const [i2, wi, t] of w.strands) {
+      const o = phys.strands?.[i2];
       if (!o) continue;
       const f = t * 3, k = Math.min(2, Math.floor(f)), u = f - k;
       p[0] += (o[k][0] + (o[k + 1][0] - o[k][0]) * u) * wi * g;
@@ -868,39 +1183,18 @@ function createRig(rig) {
     p[1] -= P.browY * 7 * w.brow;
     if (w.brow > 0.01) {
       const a = P.browAngle * 0.12 * w.brow;
-      p[1] += (x - rig.face.brow.cx) * Math.sin(a);
+      p[1] += (x2 - rig.face.brow.cx) * Math.sin(a);
     }
     p[1] += P.mouthOpen * 3.5 * w.jaw;
     const ax = P.angleX / 30, ay = P.angleY / 30;
-    p[0] += ax * (8 * w.nose + 5 * w.mouth) + (x - rig.face.eyeA.cx) * 0.12 * ax * w.eyeA - (x - rig.face.eyeB.cx) * 0.12 * ax * w.eyeB - ax * 9 * w.earR + ax * 4 * w.earL - ax * 10 * (w.bunL + w.bunR);
+    p[0] += ax * (8 * w.nose + 5 * w.mouth) + (x2 - rig.face.eyeA.cx) * 0.12 * ax * w.eyeA - (x2 - rig.face.eyeB.cx) * 0.12 * ax * w.eyeB - ax * 9 * w.earR + ax * 4 * w.earL - ax * 10 * (w.bunL + w.bunR);
     p[1] -= ay * (6 * w.nose + 3 * w.mouth);
     p[1] += (y - rig.face.eyeA.cy) * -0.06 * Math.abs(ay) * w.eyeA + (y - rig.face.eyeB.cy) * -0.06 * Math.abs(ay) * w.eyeB;
     applyHead(p, w.head, P, w.turn);
     applyBody(p, y, P, w.chest, w.breath, w.shoulder, w.legs);
     if (ARMS && w.arms.some((a) => a.arm > 0)) {
-      const key = [
-        P.angleX,
-        P.angleY,
-        P.angleZ,
-        P.bodyAngleX,
-        P.bodyAngleZ,
-        P.breath,
-        P.armSwingL,
-        P.armSwingR,
-        P.elbowBendL,
-        P.elbowBendR,
-        LEGS?.frame(P)
-      ];
-      if (!armKey || key.some((v, i) => v !== armKey[i])) {
-        armKey = key;
-        armFrame = ARMS.frame(P, (point2) => {
-          const q = [...point2], a = baseWeights(...point2, 0);
-          applyHead(q, a.head, P, a.turn);
-          applyBody(q, point2[1], P, a.chest, a.breath, a.shoulder, a.legs);
-          return q;
-        });
-      }
-      ARMS.apply(p, x, y, w.arms, P, armFrame);
+      updateArmFrame(P);
+      ARMS.apply(p, x2, y, w.arms, P, armFrame);
     }
     return p;
   }
@@ -908,13 +1202,13 @@ function createRig(rig) {
   const ELBOW = H?.elbow ?? [0, 0], WRIST = H?.wrist ?? [0, 0];
   const KNUCKLE = H?.knuckle ?? [0, 0], CONTACT = H?.contact ?? [0, 0];
   const FOREARM_SHARE = H?.forearmShare ?? 0;
-  function handWeights(x, y) {
+  function handWeights(x2, y) {
     if (!H) return { arm: 0, wrist: 0, hand: 0, finger: 0, pinBottom: 0 };
     return {
       arm: 1 - sstep3(...H.armBand, y),
       wrist: 1 - sstep3(...H.wristBand, y),
       hand: 1 - sstep3(...H.handBand, y),
-      finger: sstep3(...H.fingerXBand, x) * (1 - sstep3(...H.fingerYBand, y)),
+      finger: sstep3(...H.fingerXBand, x2) * (1 - sstep3(...H.fingerYBand, y)),
       pinBottom: sstep3(...H.pinBand, y)
     };
   }
@@ -941,8 +1235,8 @@ function createRig(rig) {
     const k = Math.min(1.03, Math.max(0.97, Math.hypot(c[0] - w[0], c[1] - w[1]) / Math.hypot(c1[0] - w[0], c1[1] - w[1])));
     return { tr, w, b, k };
   }
-  function deformHand(x, y, w, P, F, out) {
-    let p = [x, y];
+  function deformHand(x2, y, w, P, F, out) {
+    let p = [x2, y];
     p = rot(p, KNUCKLE, Math.cos(P.fingerTap * 0.07 * w.finger), Math.sin(P.fingerTap * 0.07 * w.finger));
     const ha = -P.handAngle / 10 * 0.045 * w.wrist, aa = -P.armAngle / 10 * 0.015 * w.arm;
     p = rot(p, WRIST, Math.cos(ha), Math.sin(ha));
@@ -967,37 +1261,37 @@ function createRig(rig) {
 function silhouetteDistance(alpha, width, height, cropped = false) {
   const boundary = cropped ? Math.max(width, height) * 2 : 1;
   const d = new Float32Array(alpha.length), diagonal = Math.SQRT2;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const i = y * width + x;
-    if (alpha[i] <= 3) continue;
-    d[i] = Math.min(
-      x ? d[i - 1] + 1 : boundary,
-      y ? d[i - width] + 1 : boundary,
-      x && y ? d[i - width - 1] + diagonal : boundary,
-      y && x + 1 < width ? d[i - width + 1] + diagonal : boundary
+  for (let y = 0; y < height; y++) for (let x2 = 0; x2 < width; x2++) {
+    const i2 = y * width + x2;
+    if (alpha[i2] <= 3) continue;
+    d[i2] = Math.min(
+      x2 ? d[i2 - 1] + 1 : boundary,
+      y ? d[i2 - width] + 1 : boundary,
+      x2 && y ? d[i2 - width - 1] + diagonal : boundary,
+      y && x2 + 1 < width ? d[i2 - width + 1] + diagonal : boundary
     );
   }
-  for (let y = height - 1; y >= 0; y--) for (let x = width - 1; x >= 0; x--) {
-    const i = y * width + x;
-    if (!alpha[i] || alpha[i] <= 3) continue;
-    d[i] = Math.min(
-      d[i],
-      x + 1 < width ? d[i + 1] + 1 : boundary,
-      y + 1 < height ? d[i + width] + 1 : boundary,
-      x && y + 1 < height ? d[i + width - 1] + diagonal : boundary,
-      x + 1 < width && y + 1 < height ? d[i + width + 1] + diagonal : boundary
+  for (let y = height - 1; y >= 0; y--) for (let x2 = width - 1; x2 >= 0; x2--) {
+    const i2 = y * width + x2;
+    if (!alpha[i2] || alpha[i2] <= 3) continue;
+    d[i2] = Math.min(
+      d[i2],
+      x2 + 1 < width ? d[i2 + 1] + 1 : boundary,
+      y + 1 < height ? d[i2 + width] + 1 : boundary,
+      x2 && y + 1 < height ? d[i2 + width - 1] + diagonal : boundary,
+      x2 + 1 < width && y + 1 < height ? d[i2 + width + 1] + diagonal : boundary
     );
   }
   return d;
 }
-function gaussian(x, y, e) {
-  return Math.exp(-(((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2));
+function gaussian(x2, y, e) {
+  return Math.exp(-(((x2 - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2));
 }
-function rigHeight(x, y, rig) {
-  const r2 = ((x - rig.head.cx) / rig.head.rx) ** 2 + ((y - rig.head.cy) / rig.head.ry) ** 2;
-  let h = rig.head.rx * 0.8 * Math.sqrt(Math.max(0, 1 - r2)) + rig.body.chest.rx * 0.23 * gaussian(x, y, rig.body.chest);
-  h += rig.face.nose.rx * 0.2 * gaussian(x, y, rig.face.nose);
-  for (const [cx, cy] of rig.cheeks) h += rig.head.rx * 0.012 * gaussian(x, y, { cx, cy, rx: rig.head.rx * 0.3, ry: rig.head.ry * 0.16 });
+function rigHeight(x2, y, rig) {
+  const r2 = ((x2 - rig.head.cx) / rig.head.rx) ** 2 + ((y - rig.head.cy) / rig.head.ry) ** 2;
+  let h = rig.head.rx * 0.8 * Math.sqrt(Math.max(0, 1 - r2)) + rig.body.chest.rx * 0.23 * gaussian(x2, y, rig.body.chest);
+  h += rig.face.nose.rx * 0.2 * gaussian(x2, y, rig.face.nose);
+  for (const [cx2, cy2] of rig.cheeks) h += rig.head.rx * 0.012 * gaussian(x2, y, { cx: cx2, cy: cy2, rx: rig.head.rx * 0.3, ry: rig.head.ry * 0.16 });
   return h;
 }
 function boxBlur(src, width, height, radius) {
@@ -1010,9 +1304,9 @@ function boxBlur(src, width, height, radius) {
         sum += input[start + k * step];
         count2++;
       }
-      for (let i = 0; i < length; i++) {
-        output2[start + i * step] = sum / count2;
-        const add = i + radius + 1, remove = i - radius;
+      for (let i2 = 0; i2 < length; i2++) {
+        output2[start + i2 * step] = sum / count2;
+        const add = i2 + radius + 1, remove = i2 - radius;
         if (add < length) {
           sum += input[start + add * step];
           count2++;
@@ -1031,14 +1325,14 @@ function boxBlur(src, width, height, radius) {
 function detailGradient(luminance, alpha, width, height) {
   const fine = boxBlur(luminance, width, height, 1), coarse = boxBlur(luminance, width, height, 6);
   const relief = new Float32Array(luminance.length);
-  for (let i = 0; i < relief.length; i++) relief[i] = alpha[i] > 128 ? fine[i] - coarse[i] : 0;
+  for (let i2 = 0; i2 < relief.length; i2++) relief[i2] = alpha[i2] > 128 ? fine[i2] - coarse[i2] : 0;
   const gradient = new Float32Array(luminance.length * 2);
-  const at = (x, y) => relief[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))];
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const i = y * width + x;
-    if (alpha[i] <= 128) continue;
-    gradient[2 * i] = Math.max(-1, Math.min(1, -(at(x + 1, y) - at(x - 1, y)) * 4));
-    gradient[2 * i + 1] = Math.max(-1, Math.min(1, -(at(x, y + 1) - at(x, y - 1)) * 4));
+  const at = (x2, y) => relief[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x2))];
+  for (let y = 0; y < height; y++) for (let x2 = 0; x2 < width; x2++) {
+    const i2 = y * width + x2;
+    if (alpha[i2] <= 128) continue;
+    gradient[2 * i2] = Math.max(-1, Math.min(1, -(at(x2 + 1, y) - at(x2 - 1, y)) * 4));
+    gradient[2 * i2 + 1] = Math.max(-1, Math.min(1, -(at(x2, y + 1) - at(x2, y - 1)) * 4));
   }
   return gradient;
 }
@@ -1046,23 +1340,23 @@ function generateNormals(alpha, width, height, rect, rig, inflate = true, lumina
   const cropped = !!rig && rect[0] === 0 && rect[1] === 0 && rect[2] === rig.image.width && rect[3] === rig.image.height;
   const distances = silhouetteDistance(alpha, width, height, cropped), heights = new Float32Array(alpha.length);
   const dx = rect[2] / width, dy = rect[3] / height, unit2 = Math.min(dx, dy);
-  const depth = Math.min(rect[2], rect[3]) * 0.08;
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const i = y * width + x;
-    heights[i] = (inflate ? Math.sqrt(distances[i] * unit2 * depth) * 0.55 : 0) + (rig ? rigHeight(rect[0] + (x + 0.5) * dx, rect[1] + (y + 0.5) * dy, rig) : 0);
+  const depth2 = Math.min(rect[2], rect[3]) * 0.08;
+  for (let y = 0; y < height; y++) for (let x2 = 0; x2 < width; x2++) {
+    const i2 = y * width + x2;
+    heights[i2] = (inflate ? Math.sqrt(distances[i2] * unit2 * depth2) * 0.55 : 0) + (rig ? rigHeight(rect[0] + (x2 + 0.5) * dx, rect[1] + (y + 0.5) * dy, rig) : 0);
   }
   const radius = Math.max(1, Math.round(Math.min(width, height) * 0.02));
   heights.set(boxBlur(boxBlur(heights, width, height, radius), width, height, radius));
   const detail = luminance ? detailGradient(luminance, alpha, width, height) : null;
   const normals = new Uint8Array(width * height * 4);
-  const sample = (x, y) => heights[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))];
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const nx = -(sample(x + 2, y) - sample(x - 2, y)) / (4 * dx), ny = -(sample(x, y + 2) - sample(x, y - 2)) / (4 * dy);
-    const len = Math.hypot(nx, ny, 1), i = (y * width + x) * 4, j = y * width + x;
-    normals[i] = Math.round((nx / len * 0.5 + 0.5) * 255);
-    normals[i + 1] = Math.round((ny / len * 0.5 + 0.5) * 255);
-    normals[i + 2] = Math.round(((detail?.[2 * j] ?? 0) * 0.5 + 0.5) * 255);
-    normals[i + 3] = Math.round(((detail?.[2 * j + 1] ?? 0) * 0.5 + 0.5) * 255);
+  const sample = (x2, y) => heights[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x2))];
+  for (let y = 0; y < height; y++) for (let x2 = 0; x2 < width; x2++) {
+    const nx = -(sample(x2 + 2, y) - sample(x2 - 2, y)) / (4 * dx), ny = -(sample(x2, y + 2) - sample(x2, y - 2)) / (4 * dy);
+    const len = Math.hypot(nx, ny, 1), i2 = (y * width + x2) * 4, j = y * width + x2;
+    normals[i2] = Math.round((nx / len * 0.5 + 0.5) * 255);
+    normals[i2 + 1] = Math.round((ny / len * 0.5 + 0.5) * 255);
+    normals[i2 + 2] = Math.round(((detail?.[2 * j] ?? 0) * 0.5 + 0.5) * 255);
+    normals[i2 + 3] = Math.round(((detail?.[2 * j + 1] ?? 0) * 0.5 + 0.5) * 255);
   }
   return normals;
 }
@@ -1080,9 +1374,9 @@ function layerNormals(image, rect, rig, inflate) {
   context.drawImage(image, 0, 0, width, height);
   const pixels = context.getImageData(0, 0, width, height).data, alpha = new Uint8Array(width * height);
   const luminance = new Float32Array(width * height);
-  for (let i = 0; i < alpha.length; i++) {
-    alpha[i] = pixels[4 * i + 3];
-    luminance[i] = (0.2126 * pixels[4 * i] + 0.7152 * pixels[4 * i + 1] + 0.0722 * pixels[4 * i + 2]) / 255;
+  for (let i2 = 0; i2 < alpha.length; i2++) {
+    alpha[i2] = pixels[4 * i2 + 3];
+    luminance[i2] = (0.2126 * pixels[4 * i2] + 0.7152 * pixels[4 * i2 + 1] + 0.0722 * pixels[4 * i2 + 2]) / 255;
   }
   const result = { key, data: generateNormals(alpha, width, height, rect, rig, inflate, inflate ? luminance : void 0), width, height };
   cache.set(image, result);
@@ -1131,11 +1425,14 @@ function parseLighting(input) {
   if (![true, false].includes(data.enabled) || ![true, false].includes(data.shadow) || !["soft", "cel"].includes(data.mode)) return null;
   const result = { ...DEFAULT_LIGHTING, enabled: data.enabled, shadow: data.shadow, mode: data.mode };
   for (const key of Object.keys(ranges)) {
-    const value = data[key], [min, max] = ranges[key];
+    const value = data[key], [min, max2] = ranges[key];
     if (typeof value !== "number" || !Number.isFinite(value) || colors.has(key) && !Number.isInteger(value)) return null;
-    result[key] = Math.max(min, Math.min(max, value));
+    result[key] = Math.max(min, Math.min(max2, value));
   }
   return result;
+}
+function colorHex(color) {
+  return `#${color.toString(16).padStart(6, "0")}`;
 }
 
 // packages/runtime/src/lighting/shading.ts
@@ -1143,22 +1440,22 @@ var TERMINATOR = -0.1;
 var DETAIL_SCALE = 0.9;
 var SHADOW_SATURATION = 1;
 var MAX_IRRADIANCE = 1.06;
-function shadowOffset(x, y) {
-  return [(0.5 - x) * 0.12, (0.5 - y) * 0.12];
+function shadowOffset(x2, y) {
+  return [(0.5 - x2) * 0.12, (0.5 - y) * 0.12];
 }
 function headRotation(angleX, angleY, angleZ, maxRoll) {
-  const yaw = angleX * Math.PI / 180, pitch = angleY * Math.PI / 180, roll = -angleZ / 30 * maxRoll;
-  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+  const yaw = angleX * Math.PI / 180, pitch2 = angleY * Math.PI / 180, roll = -angleZ / 30 * maxRoll;
+  const cy2 = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch2), sp = Math.sin(pitch2), cr = Math.cos(roll), sr = Math.sin(roll);
   return [
-    cr * cy,
-    sr * cy,
+    cr * cy2,
+    sr * cy2,
     -sy,
     cr * sy * sp - sr * cp,
     sr * sy * sp + cr * cp,
-    cy * sp,
+    cy2 * sp,
     cr * sy * cp + sr * sp,
     sr * sy * cp - cr * sp,
-    cy * cp
+    cy2 * cp
   ];
 }
 
@@ -1252,6 +1549,29 @@ var DropShadow = class {
     this.gl.deleteVertexArray(this.vao);
   }
 };
+
+// packages/runtime/src/engine/view.js
+function parseViewport(value) {
+  if (value === null || value === void 0) return null;
+  if (typeof value !== "object") throw new Error("viewport must be an object with scale, x and y, or null");
+  const { scale, x: x2, y } = (
+    /** @type {Record<string, unknown>} */
+    value
+  );
+  if (typeof scale !== "number" || !Number.isFinite(scale) || scale <= 0) throw new Error("viewport.scale must be a positive finite number");
+  if (typeof x2 !== "number" || !Number.isFinite(x2) || typeof y !== "number" || !Number.isFinite(y)) throw new Error("viewport.x and viewport.y must be finite numbers");
+  return { scale, x: x2, y };
+}
+function viewTransform(w, h, cssWidth, img, pad2, fit, viewport) {
+  if (viewport) {
+    const k = cssWidth > 0 ? w / cssWidth : 1;
+    const s2 = viewport.scale * k;
+    return { s: s2, ox: -viewport.x * s2, oy: -viewport.y * s2 };
+  }
+  const s = (fit === "cover" ? Math.max : Math.min)(w / (img.w * (1 + 2 * pad2.side)), h / (img.h * (1 + pad2.top)));
+  const ox = (w - img.w * s) / 2, oy = (h - img.h * s) / (fit === "cover" ? 2 : 1);
+  return { s, ox, oy };
+}
 
 // packages/runtime/src/engine/renderer.js
 function createRenderer(engine, rig) {
@@ -1406,14 +1726,14 @@ function createRenderer(engine, rig) {
   }`;
   const LIGHT_VS = VS.replace("out vec2 vUv;", "in float aHeadWeight; out float vHeadWeight; out vec2 vScreen; out vec2 vUv;").replace("vUv = aUv;", "vHeadWeight = aHeadWeight; vScreen = vec2((aPos.x * uScale.x + uOffset.x + 1.0) * 0.5, (1.0 - aPos.y * uScale.y - uOffset.y) * 0.5); vUv = aUv;");
   const LIGHT_FS = FS.replace("uniform sampler2D uTex;", `uniform sampler2D uTex;
-    uniform sampler2D uNormal; in float vHeadWeight; in vec2 vScreen;
+    uniform sampler2D uNormal; uniform int uFaceNormals; in float vHeadWeight; in vec2 vScreen;
     uniform mat3 uHeadRotation; uniform vec3 uLight; uniform vec3 uLightColor; uniform vec3 uAmbientColor;
     uniform vec4 uLighting; uniform vec4 uSurface; uniform float uAspect; uniform int uCel;`).replace("outColor = c * uAlpha;", `
       // RG hold the smooth surface normal, BA the painting's relief (see lighting/normals.ts).
-      vec4 encoded = texture(uNormal, materialUv);
+      vec4 encoded = texture(uNormal, uFaceNormals == 1 ? p / vec2(${IMG.w}.0,${IMG.h}.0) : materialUv);
       vec2 base = encoded.rg * 2.0 - 1.0;
       vec3 n = vec3(base, sqrt(max(0.0, 1.0 - dot(base, base))));
-      n = normalize(n + vec3((encoded.ba * 2.0 - 1.0) * uSurface.w * ${DETAIL_SCALE.toFixed(3)}, 0.0));
+      n = normalize(n + vec3((encoded.ba * 2.0 - 1.0) * smoothstep(1.2,1.7,length(p-uMouth.xy)/max(uMouth.w,1.0)) * uSurface.w * ${DETAIL_SCALE.toFixed(3)}, 0.0));
       n = normalize(mix(n, uHeadRotation * n, vHeadWeight));
       vec2 toLight = (uLight.xy - vScreen) * vec2(uAspect, 1.0);
       vec3 light = normalize(vec3(toLight, uLight.z));
@@ -1466,8 +1786,8 @@ function createRenderer(engine, rig) {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const u = {};
     const n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < n; i++) {
-      const name = gl.getActiveUniform(prog, i).name.replace("[0]", "");
+    for (let i2 = 0; i2 < n; i2++) {
+      const name = gl.getActiveUniform(prog, i2).name.replace("[0]", "");
       u[name] = gl.getUniformLocation(prog, name);
     }
     return { prog, u };
@@ -1489,31 +1809,31 @@ function createRenderer(engine, rig) {
     const cols = xs.length - 1, rows = ys.length - 1;
     const nv = (cols + 1) * (rows + 1);
     const rest = new Float32Array(nv * 2), uv = new Float32Array(nv * 2);
-    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
-      const k = j * (cols + 1) + i;
-      rest[k * 2] = xs[i];
+    for (let j = 0; j <= rows; j++) for (let i2 = 0; i2 <= cols; i2++) {
+      const k = j * (cols + 1) + i2;
+      rest[k * 2] = xs[i2];
       rest[k * 2 + 1] = ys[j];
-      uv[k * 2] = (xs[i] - rx) / rw;
+      uv[k * 2] = (xs[i2] - rx) / rw;
       uv[k * 2 + 1] = (ys[j] - ry) / rh;
     }
     const tris = [], lines = [];
     const alphaH = alpha.length / alphaW;
     const ax = alphaW === 1 ? 0 : 1;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const x0 = Math.floor(xs[i] - rx) * ax - 2, x1 = Math.ceil(xs[i + 1] - rx) * ax + 2;
+    for (let j = 0; j < rows; j++) for (let i2 = 0; i2 < cols; i2++) {
+      const x0 = Math.floor(xs[i2] - rx) * ax - 2, x1 = Math.ceil(xs[i2 + 1] - rx) * ax + 2;
       const y0 = Math.floor(ys[j] - ry) * ax - 2, y1 = Math.ceil(ys[j + 1] - ry) * ax + 2;
       let any = false;
       for (let y = Math.max(0, y0); y < Math.min(alphaH, y1) && !any; y += 1)
-        for (let x = Math.max(0, x0); x < Math.min(alphaW, x1); x += 1)
-          if (alpha[y * alphaW + x] > 3) {
+        for (let x2 = Math.max(0, x0); x2 < Math.min(alphaW, x1); x2 += 1)
+          if (alpha[y * alphaW + x2] > 3) {
             any = true;
             break;
           }
       if (!any) continue;
-      const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
+      const a = j * (cols + 1) + i2, b = a + 1, c = a + cols + 1, d = c + 1;
       tris.push(a, b, c, b, d, c);
       lines.push(a, b, a, c, b, c);
-      if (i === cols - 1) lines.push(b, d);
+      if (i2 === cols - 1) lines.push(b, d);
       if (j === rows - 1) lines.push(c, d);
     }
     return { rect, cols, rows, rest, uv, pos: new Float32Array(rest), tris: new Uint32Array(tris), lines: new Uint32Array(lines) };
@@ -1521,9 +1841,15 @@ function createRenderer(engine, rig) {
   class Renderer {
     // padTop / padSide: margin around the image, as a share of its height / width. A negative
     // padTop pushes the top of the image above the canvas (hides a cut-off top edge).
-    constructor(canvas, { padTop = 0, padSide = 0, fit = "contain" } = {}) {
+    // viewport: { scale, x, y } shows that part of the source image instead (see view.js).
+    /**
+     * @param {HTMLCanvasElement} canvas
+     * @param {{ padTop?: number, padSide?: number, fit?: 'contain' | 'cover', viewport?: import('./view.js').Viewport | null }} [options]
+     */
+    constructor(canvas, { padTop = 0, padSide = 0, fit = "contain", viewport = null } = {}) {
       this.pad = { top: padTop, side: padSide };
       this.fit = fit;
+      this.viewport = parseViewport(viewport);
       const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, antialias: true, alpha: true, preserveDrawingBuffer: false });
       if (!gl) throw new Error("WebGL2 is not available");
       this.gl = gl;
@@ -1616,7 +1942,7 @@ function createRenderer(engine, rig) {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         const weights = new Float32Array(layer.mesh.rest.length / 2);
-        for (let i = 0; i < weights.length; i++) weights[i] = engine.headWeight(layer.mesh.rest[i * 2], layer.mesh.rest[i * 2 + 1]);
+        for (let i2 = 0; i2 < weights.length; i2++) weights[i2] = engine.headWeight(layer.mesh.rest[i2 * 2], layer.mesh.rest[i2 * 2 + 1]);
         layer.headBuf = gl.createBuffer();
         gl.bindVertexArray(layer.vao);
         gl.bindBuffer(gl.ARRAY_BUFFER, layer.headBuf);
@@ -1634,12 +1960,15 @@ function createRenderer(engine, rig) {
         c.width = w;
         c.height = h;
       }
-      const s = (this.fit === "cover" ? Math.max : Math.min)(w / (IMG.w * (1 + 2 * this.pad.side)), h / (IMG.h * (1 + this.pad.top)));
-      const ox = (w - IMG.w * s) / 2, oy = (h - IMG.h * s) / (this.fit === "cover" ? 2 : 1);
+      const { s, ox, oy } = viewTransform(w, h, c.clientWidth, IMG, this.pad, this.fit, this.viewport);
       this.scale = [2 * s / w, -2 * s / h];
       this.offset = [-1 + 2 * ox / w, 1 - 2 * oy / h];
       this.pxScale = s;
       this.pxOff = [ox, oy];
+    }
+    // Takes effect from the next draw; null restores the configured fit and padding.
+    setViewport(viewport) {
+      this.viewport = parseViewport(viewport);
     }
     draw(state) {
       const gl = this.gl;
@@ -1707,7 +2036,9 @@ function createRenderer(engine, rig) {
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, L.mesh.pos);
       if (this.lighting.enabled) {
         gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, L.normal);
+        const face = /^(eye|mouth)/.test(L.name) && this.layers.find((layer) => layer.name === "base");
+        gl.uniform1i(m.u.uFaceNormals, face ? 1 : 0);
+        gl.bindTexture(gl.TEXTURE_2D, face ? face.normal : L.normal);
         gl.activeTexture(gl.TEXTURE0);
       }
       gl.bindTexture(gl.TEXTURE_2D, L.tex);
@@ -1734,10 +2065,10 @@ function createRenderer(engine, rig) {
       gl.drawArrays(gl.POINTS, 0, pts.length);
     }
     // canvas CSS px -> source image px
-    toImage(cx, cy) {
+    toImage(cx2, cy2) {
       if (!this.pxOff) return null;
       const dpr = this.canvas.width / this.canvas.clientWidth;
-      return [(cx * dpr - this.pxOff[0]) / this.pxScale, (cy * dpr - this.pxOff[1]) / this.pxScale];
+      return [(cx2 * dpr - this.pxOff[0]) / this.pxScale, (cy2 * dpr - this.pxOff[1]) / this.pxScale];
     }
   }
   return { Renderer, buildGrid };
@@ -1748,8 +2079,8 @@ function createPhysics(engine, rig) {
   const { applyHead, applyBody, TASSELS, tasselAnchor } = engine;
   const STRANDS = (rig.strands ?? []).map((strand) => {
     if (strand.nodes.length === 4) return strand;
-    const nodes = Array.from({ length: 4 }, (_, i) => {
-      const f = i / 3 * (strand.nodes.length - 1);
+    const nodes = Array.from({ length: 4 }, (_, i2) => {
+      const f = i2 / 3 * (strand.nodes.length - 1);
       const k = Math.min(strand.nodes.length - 2, Math.floor(f));
       const t = f - k;
       return [0, 1].map((axis) => strand.nodes[k][axis] + (strand.nodes[k + 1][axis] - strand.nodes[k][axis]) * t);
@@ -1810,8 +2141,8 @@ function createPhysics(engine, rig) {
         const target = cfg.nodes.map((n) => this.hairAnchor(n, P));
         if (!st.p) st.p = target.map((t) => [...t]);
         const phase = si * 1.7;
-        for (let i = 0; i < sub; i++) {
-          const t = this.time + i * h;
+        for (let i2 = 0; i2 < sub; i2++) {
+          const t = this.time + i2 * h;
           for (let j = 1; j < 4; j++) {
             const hang = Math.hypot(cfg.nodes[j][0] - cfg.nodes[0][0], cfg.nodes[j][1] - cfg.nodes[0][1]);
             const wind = (Math.sin(t * 1.3) * 0.5 + Math.sin(t * 3.1) * 0.3 + Math.sin(t * 4.7 + phase) * 0.2) * cfg.max * 0.1 * j / 3;
@@ -1840,7 +2171,7 @@ function createPhysics(engine, rig) {
         const ty = a[1];
         if (!s.p) s.p = [tx, ty];
         const k2 = cfg.k / Math.max(0.35, g), c2 = cfg.c / Math.max(0.5, Math.sqrt(g));
-        for (let i = 0; i < sub; i++) {
+        for (let i2 = 0; i2 < sub; i2++) {
           s.v[0] += (k2 * (tx - s.p[0]) - c2 * s.v[0]) * h;
           s.v[1] += (k2 * (ty - s.p[1]) - c2 * s.v[1]) * h;
           s.p[0] += s.v[0] * h;
@@ -1854,9 +2185,9 @@ function createPhysics(engine, rig) {
       const O = this.out.strands;
       for (let pass = 0; pass < HAIR_TUNE.bind; pass++) for (let j = 1; j < 4; j++) {
         const snap = O.slice(0, FRINGE).map((o) => [...o[j]]);
-        for (let i = 0; i < FRINGE; i++) {
-          const l = snap[Math.max(0, i - 1)], r = snap[Math.min(FRINGE - 1, i + 1)];
-          for (const a of [0, 1]) O[i][j][a] = snap[i][a] * 0.5 + (l[a] + r[a]) * 0.25;
+        for (let i2 = 0; i2 < FRINGE; i2++) {
+          const l = snap[Math.max(0, i2 - 1)], r = snap[Math.min(FRINGE - 1, i2 + 1)];
+          for (const a of [0, 1]) O[i2][j][a] = snap[i2][a] * 0.5 + (l[a] + r[a]) * 0.25;
         }
       }
       for (const ch of this.chains) {
@@ -1874,7 +2205,7 @@ function createPhysics(engine, rig) {
         const wind = (Math.sin(this.time * 0.9 + ch.t.pivot[0]) * 0.6 + Math.sin(this.time * 0.37 + ch.t.pivot[1]) * 0.4) * T.wind;
         const target = -roll * T.hang + wind;
         const w1 = 2 * Math.PI * T.freq / Math.sqrt(Math.max(0.4, g)), w2 = w1 * 1.35;
-        for (let i = 0; i < sub; i++) {
+        for (let i2 = 0; i2 < sub; i2++) {
           const a1 = -w1 * w1 * (st.th[0] - target) - 2 * T.zeta * w1 * st.w[0] + push;
           st.w[0] += a1 * h;
           st.th[0] += st.w[0] * h;
@@ -1898,81 +2229,81 @@ function createPhysics(engine, rig) {
 }
 
 // packages/runtime/src/engine/cloth-pendulum.js
-var dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+var dot = (a, b) => a.reduce((s, v, i2) => s + v * b[i2], 0);
 function solve(matrix, rhs) {
   const n = rhs.length, l = Array.from({ length: n }, () => Array(n).fill(0));
-  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
-    let v = matrix[i][j];
-    for (let k = 0; k < j; k++) v -= l[i][k] * l[j][k];
-    l[i][j] = i === j ? Math.sqrt(Math.max(1e-18, v)) : v / l[j][j];
+  for (let i2 = 0; i2 < n; i2++) for (let j = 0; j <= i2; j++) {
+    let v = matrix[i2][j];
+    for (let k = 0; k < j; k++) v -= l[i2][k] * l[j][k];
+    l[i2][j] = i2 === j ? Math.sqrt(Math.max(1e-18, v)) : v / l[j][j];
   }
-  const y = [], x = [];
-  for (let i = 0; i < n; i++) y[i] = (rhs[i] - dot(l[i].slice(0, i), y)) / l[i][i];
-  for (let i = n - 1; i >= 0; i--) {
-    let v = y[i];
-    for (let j = i + 1; j < n; j++) v -= l[j][i] * x[j];
-    x[i] = v / l[i][i];
+  const y = [], x2 = [];
+  for (let i2 = 0; i2 < n; i2++) y[i2] = (rhs[i2] - dot(l[i2].slice(0, i2), y)) / l[i2][i2];
+  for (let i2 = n - 1; i2 >= 0; i2--) {
+    let v = y[i2];
+    for (let j = i2 + 1; j < n; j++) v -= l[j][i2] * x2[j];
+    x2[i2] = v / l[i2][i2];
   }
-  return x;
+  return x2;
 }
 function eigenSymmetric(input) {
-  const a = input.map((r) => [...r]), n = a.length, u = a.map((_, i) => a.map((_2, j) => +(i === j)));
+  const a = input.map((r) => [...r]), n = a.length, u = a.map((_, i2) => a.map((_2, j) => +(i2 === j)));
   for (let it = 0; it < 100 * n * n; it++) {
     let p = 0, q = 1, largest = 0;
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (Math.abs(a[i][j]) > largest) {
-      largest = Math.abs(a[i][j]);
-      p = i;
+    for (let i2 = 0; i2 < n; i2++) for (let j = i2 + 1; j < n; j++) if (Math.abs(a[i2][j]) > largest) {
+      largest = Math.abs(a[i2][j]);
+      p = i2;
       q = j;
     }
     if (largest < 1e-12) break;
     const phi = 0.5 * Math.atan2(2 * a[p][q], a[q][q] - a[p][p]), c = Math.cos(phi), s = Math.sin(phi);
     const app = a[p][p], aqq = a[q][q], apq = a[p][q];
     for (let k = 0; k < n; k++) if (k !== p && k !== q) {
-      const x = a[k][p], y = a[k][q];
-      a[k][p] = a[p][k] = c * x - s * y;
-      a[k][q] = a[q][k] = s * x + c * y;
+      const x2 = a[k][p], y = a[k][q];
+      a[k][p] = a[p][k] = c * x2 - s * y;
+      a[k][q] = a[q][k] = s * x2 + c * y;
     }
     a[p][p] = c * c * app - 2 * s * c * apq + s * s * aqq;
     a[q][q] = s * s * app + 2 * s * c * apq + c * c * aqq;
     a[p][q] = a[q][p] = 0;
     for (let k = 0; k < n; k++) {
-      const x = u[k][p], y = u[k][q];
-      u[k][p] = c * x - s * y;
-      u[k][q] = s * x + c * y;
+      const x2 = u[k][p], y = u[k][q];
+      u[k][p] = c * x2 - s * y;
+      u[k][q] = s * x2 + c * y;
     }
   }
-  return { values: a.map((r, i) => r[i]), vectors: u };
+  return { values: a.map((r, i2) => r[i2]), vectors: u };
 }
 function pendulumSystem(lengths, gravity, zeta, highModeDamping = 1) {
-  const mass = lengths.map((_, i) => lengths.slice(i).reduce((s, x) => s + x, 0));
-  const coefficient = lengths.map((li, i) => lengths.map((lj, j) => mass[Math.max(i, j)] * li * lj));
-  const stiffness = lengths.map((li, i) => gravity * mass[i] * li);
+  const mass = lengths.map((_, i2) => lengths.slice(i2).reduce((s, x2) => s + x2, 0));
+  const coefficient = lengths.map((li, i2) => lengths.map((lj, j) => mass[Math.max(i2, j)] * li * lj));
+  const stiffness = lengths.map((li, i2) => gravity * mass[i2] * li);
   const rootK = stiffness.map(Math.sqrt);
-  const e = eigenSymmetric(coefficient.map((r, i) => r.map((v, j) => v / rootK[i] / rootK[j])));
+  const e = eigenSymmetric(coefficient.map((r, i2) => r.map((v, j) => v / rootK[i2] / rootK[j])));
   const firstMode = e.values.indexOf(Math.max(...e.values));
-  const damping = lengths.map((_, i) => lengths.map((_2, j) => rootK[i] * rootK[j] * e.values.reduce((s, v, k) => s + e.vectors[i][k] * e.vectors[j][k] * 2 * zeta * Math.sqrt(v) * (k === firstMode ? 1 : highModeDamping), 0)));
+  const damping = lengths.map((_, i2) => lengths.map((_2, j) => rootK[i2] * rootK[j] * e.values.reduce((s, v, k) => s + e.vectors[i2][k] * e.vectors[j][k] * 2 * zeta * Math.sqrt(v) * (k === firstMode ? 1 : highModeDamping), 0)));
   return { lengths, mass, coefficient, stiffness, damping, frequencies: e.values.map((v) => 1 / Math.sqrt(v) / (2 * Math.PI)).sort((a, b) => a - b), angles: lengths.map(() => 0), velocities: lengths.map(() => 0) };
 }
 function pendulumEnergy(s, q = s.angles, v = s.velocities) {
-  let energy = s.stiffness.reduce((sum, k, i) => sum + k * (1 - Math.cos(q[i])), 0);
-  for (let i = 0; i < q.length; i++) for (let j = 0; j < q.length; j++) energy += 0.5 * s.coefficient[i][j] * Math.cos(q[i] - q[j]) * v[i] * v[j];
+  let energy = s.stiffness.reduce((sum, k, i2) => sum + k * (1 - Math.cos(q[i2])), 0);
+  for (let i2 = 0; i2 < q.length; i2++) for (let j = 0; j < q.length; j++) energy += 0.5 * s.coefficient[i2][j] * Math.cos(q[i2] - q[j]) * v[i2] * v[j];
   return energy;
 }
 function stepPendulum(s, h, ax = 0, gravityRatio = 1) {
   const q = s.angles, v = s.velocities;
-  const m = s.coefficient.map((row, i) => row.map((a, j) => a * Math.cos(q[i] - q[j])));
-  const rhs = q.map((angle, i) => dot(m[i], v) + h * (-s.stiffness[i] * gravityRatio * Math.sin(angle) - ax * s.mass[i] * s.lengths[i] * Math.cos(angle) - s.coefficient[i].reduce((sum, a, j) => sum + a * Math.sin(angle - q[j]) * v[j] * v[j], 0)));
-  let nextV = solve(m.map((row, i) => row.map((a, j) => a + h * s.damping[i][j])), rhs);
-  let nextQ = q.map((a, i) => a + h * nextV[i]);
+  const m = s.coefficient.map((row2, i2) => row2.map((a, j) => a * Math.cos(q[i2] - q[j])));
+  const rhs = q.map((angle, i2) => dot(m[i2], v) + h * (-s.stiffness[i2] * gravityRatio * Math.sin(angle) - ax * s.mass[i2] * s.lengths[i2] * Math.cos(angle) - s.coefficient[i2].reduce((sum, a, j) => sum + a * Math.sin(angle - q[j]) * v[j] * v[j], 0)));
+  let nextV = solve(m.map((row2, i2) => row2.map((a, j) => a + h * s.damping[i2][j])), rhs);
+  let nextQ = q.map((a, i2) => a + h * nextV[i2]);
   if (ax === 0 && gravityRatio === 1) {
     const old = pendulumEnergy(s), potential = pendulumEnergy(s, nextQ, nextV.map(() => 0)), next2 = pendulumEnergy(s, nextQ, nextV);
     if (next2 > old) {
       if (potential > old) {
         nextQ = [...q];
-        nextV = v.map((x) => x * 0.999);
+        nextV = v.map((x2) => x2 * 0.999);
       } else {
         const scale = Math.sqrt(Math.max(0, (old - potential) / Math.max(1e-30, next2 - potential)));
-        nextV = nextV.map((x) => x * scale);
+        nextV = nextV.map((x2) => x2 * scale);
       }
     }
   }
@@ -2006,21 +2337,21 @@ function checkClothTuning(tuning) {
 // packages/runtime/src/engine/cloth.js
 function resample(line2, n) {
   const lengths = [0];
-  for (let i = 1; i < line2.length; i++)
-    lengths.push(lengths[i - 1] + Math.hypot(line2[i][0] - line2[i - 1][0], line2[i][1] - line2[i - 1][1]));
+  for (let i2 = 1; i2 < line2.length; i2++)
+    lengths.push(lengths[i2 - 1] + Math.hypot(line2[i2][0] - line2[i2 - 1][0], line2[i2][1] - line2[i2 - 1][1]));
   const total = lengths.at(-1);
   return Array.from({ length: n }, (_, k) => {
     const d = total * k / (n - 1);
-    let i = 1;
-    while (i < line2.length - 1 && lengths[i] < d) i++;
-    const u = (d - lengths[i - 1]) / Math.max(1e-9, lengths[i] - lengths[i - 1]);
-    return [0, 1].map((a) => line2[i - 1][a] + (line2[i][a] - line2[i - 1][a]) * u);
+    let i2 = 1;
+    while (i2 < line2.length - 1 && lengths[i2] < d) i2++;
+    const u = (d - lengths[i2 - 1]) / Math.max(1e-9, lengths[i2] - lengths[i2 - 1]);
+    return [0, 1].map((a) => line2[i2 - 1][a] + (line2[i2][a] - line2[i2 - 1][a]) * u);
   });
 }
 function createCloth(engine, rig) {
   const { baseWeights, deformBase } = engine;
   const TUNE = { bounceHz: 2.6, zeta: 0.25 };
-  const metersPerPixel = rig.legs ? 0.8 / ((Math.hypot(...rig.legs.left.ankle.map((v, i) => v - rig.legs.left.hip[i])) + Math.hypot(...rig.legs.right.ankle.map((v, i) => v - rig.legs.right.hip[i]))) / 2) : 1.6 / rig.image.height;
+  const metersPerPixel = rig.legs ? 0.8 / ((Math.hypot(...rig.legs.left.ankle.map((v, i2) => v - rig.legs.left.hip[i2])) + Math.hypot(...rig.legs.right.ankle.map((v, i2) => v - rig.legs.right.hip[i2]))) / 2) : 1.6 / rig.image.height;
   const inertiaLength = 0.8;
   const garments = (rig.cloth ?? []).map((c) => {
     const grid = clothGrid(c);
@@ -2028,9 +2359,9 @@ function createCloth(engine, rig) {
     const top = resample(c.waist, cols), bot = resample(c.hem, cols);
     const rest = new Float64Array(rows * cols * 2);
     for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
-      const v = r / (rows - 1), i = (r * cols + k) * 2;
-      rest[i] = top[k][0] + (bot[k][0] - top[k][0]) * v;
-      rest[i + 1] = top[k][1] + (bot[k][1] - top[k][1]) * v;
+      const v = r / (rows - 1), i2 = (r * cols + k) * 2;
+      rest[i2] = top[k][0] + (bot[k][0] - top[k][0]) * v;
+      rest[i2 + 1] = top[k][1] + (bot[k][1] - top[k][1]) * v;
     }
     if (grid.custom) rest.set(grid.rest);
     const pinned = Array.from({ length: cols }, (_, k) => {
@@ -2052,7 +2383,7 @@ function createCloth(engine, rig) {
       rows,
       rest,
       top: grid.custom ? grid.top : top,
-      weights: (grid.custom ? grid.top : top).map(([x, y]) => baseWeights(x, y, 0)),
+      weights: (grid.custom ? grid.top : top).map(([x2, y]) => baseWeights(x2, y, 0)),
       target: new Float64Array(rest.length),
       previous: null,
       pivotVelocity: new Float64Array(cols * 2),
@@ -2070,18 +2401,18 @@ function createCloth(engine, rig) {
     };
   });
   const byName = Object.fromEntries(garments.map((g) => [g.c.name, g]));
-  function locate(g, x, y) {
+  function locate(g, x2, y) {
     const bounded = g.grid.custom || g.pinned.some(Boolean);
     let best = null;
     for (let r = 0; r < g.rows - 1; r++) for (let k = 0; k < g.cols - 1; k++) {
       const q = [(r * g.cols + k) * 2, (r * g.cols + k + 1) * 2, ((r + 1) * g.cols + k + 1) * 2, ((r + 1) * g.cols + k) * 2];
-      const [ax, ay, bx, by, cx, cy, dx, dy] = q.flatMap((i) => [g.rest[i], g.rest[i + 1]]);
+      const [ax, ay, bx, by, cx2, cy2, dx, dy] = q.flatMap((i2) => [g.rest[i2], g.rest[i2 + 1]]);
       let s = 0.5, t = 0.5;
       for (let it = 0; it < 10; it++) {
-        const fx = ax * (1 - s) * (1 - t) + bx * s * (1 - t) + cx * s * t + dx * (1 - s) * t - x;
-        const fy = ay * (1 - s) * (1 - t) + by * s * (1 - t) + cy * s * t + dy * (1 - s) * t - y;
-        const sx = (bx - ax) * (1 - t) + (cx - dx) * t, sy = (by - ay) * (1 - t) + (cy - dy) * t;
-        const tx = (dx - ax) * (1 - s) + (cx - bx) * s, ty = (dy - ay) * (1 - s) + (cy - by) * s;
+        const fx = ax * (1 - s) * (1 - t) + bx * s * (1 - t) + cx2 * s * t + dx * (1 - s) * t - x2;
+        const fy = ay * (1 - s) * (1 - t) + by * s * (1 - t) + cy2 * s * t + dy * (1 - s) * t - y;
+        const sx = (bx - ax) * (1 - t) + (cx2 - dx) * t, sy = (by - ay) * (1 - t) + (cy2 - dy) * t;
+        const tx = (dx - ax) * (1 - s) + (cx2 - bx) * s, ty = (dy - ay) * (1 - s) + (cy2 - by) * s;
         const det = sx * ty - sy * tx;
         if (Math.abs(det) < 1e-9) break;
         s -= (fx * ty - fy * tx) / det;
@@ -2090,9 +2421,9 @@ function createCloth(engine, rig) {
       let miss = Math.max(0, -s, s - 1) + Math.max(0, -t, t - 1);
       if (bounded) {
         const u = Math.max(0, Math.min(1, s)), v = Math.max(0, Math.min(1, t));
-        const px = ax * (1 - u) * (1 - v) + bx * u * (1 - v) + cx * u * v + dx * (1 - u) * v;
-        const py = ay * (1 - u) * (1 - v) + by * u * (1 - v) + cy * u * v + dy * (1 - u) * v;
-        miss = Math.hypot(px - x, py - y);
+        const px = ax * (1 - u) * (1 - v) + bx * u * (1 - v) + cx2 * u * v + dx * (1 - u) * v;
+        const py = ay * (1 - u) * (1 - v) + by * u * (1 - v) + cy2 * u * v + dy * (1 - u) * v;
+        miss = Math.hypot(px - x2, py - y);
       }
       if (!best || miss < best.miss) best = { q, s, t, miss };
     }
@@ -2100,12 +2431,12 @@ function createCloth(engine, rig) {
     best.t = Math.min(bounded ? 1 : 4, Math.max(bounded ? 0 : -3, best.t));
     if (bounded) {
       const point2 = [0, 0];
-      place(g.rest, best, point2);
-      best.offset = [x - point2[0], y - point2[1]];
+      place2(g.rest, best, point2);
+      best.offset = [x2 - point2[0], y - point2[1]];
     }
     return best;
   }
-  function place(p, loc, out) {
+  function place2(p, loc, out) {
     const { q, s, t } = loc, w = [(1 - s) * (1 - t), s * (1 - t), s * t, (1 - s) * t];
     out[0] = loc.offset?.[0] ?? 0;
     out[1] = loc.offset?.[1] ?? 0;
@@ -2117,7 +2448,7 @@ function createCloth(engine, rig) {
   }
   for (const g of garments) if (g.c.parent) {
     g.parent = byName[g.c.parent];
-    g.parentLoc = g.top.map(([x, y]) => locate(g.parent, x, y));
+    g.parentLoc = g.top.map(([x2, y]) => locate(g.parent, x2, y));
   }
   class Cloth {
     constructor() {
@@ -2133,7 +2464,7 @@ function createCloth(engine, rig) {
     attach(name, mesh) {
       const g = byName[name];
       const locs = [];
-      for (let i = 0; i < mesh.rest.length; i += 2) locs.push(locate(g, mesh.rest[i], mesh.rest[i + 1]));
+      for (let i2 = 0; i2 < mesh.rest.length; i2 += 2) locs.push(locate(g, mesh.rest[i2], mesh.rest[i2 + 1]));
       g.meshes.push({ mesh, locs });
     }
     step(P, dt, phys) {
@@ -2142,27 +2473,27 @@ function createCloth(engine, rig) {
       const a = [0, 0];
       for (const g of garments) {
         const { cols, rows, rest, target, out, angle, angularVelocity, lowerAngle, lowerAngularVelocity, bounce, bounceVelocity } = g;
-        const { stiffness, damping, max, swing, follow, cohesion: cohesion2, wind, responseGain, tierGain, highModeDamping } = g.tuning;
+        const { stiffness, damping, max: max2, swing, follow, cohesion: cohesion2, wind, responseGain, tierGain, highModeDamping } = g.tuning;
         const gain = this.gain * (responseGain ?? 1);
         const pivots = new Float64Array(cols * 2), renderPivots = new Float64Array(cols * 2), acceleration = new Float64Array(cols * 2);
         for (let k = 0; k < cols; k++) {
-          if (g.parent) place(g.parent.physicalOut, g.parentLoc[k], a);
+          if (g.parent) place2(g.parent.physicalOut, g.parentLoc[k], a);
           else deformBase(g.top[k][0], g.top[k][1], g.weights[k], P, phys, a);
           pivots[k * 2] = a[0];
           pivots[k * 2 + 1] = a[1];
-          if (g.parent) place(g.parent.out, g.parentLoc[k], a);
+          if (g.parent) place2(g.parent.out, g.parentLoc[k], a);
           renderPivots[k * 2] = a[0];
           renderPivots[k * 2 + 1] = a[1];
           for (let axis = 0; axis < 2; axis++) {
-            const i = k * 2 + axis;
-            const velocity = g.previous && elapsed > 0 ? (pivots[i] - g.previous[i]) / elapsed : 0;
-            acceleration[i] = elapsed > 0 ? (velocity - g.pivotVelocity[i]) / elapsed : 0;
-            g.pivotVelocity[i] = velocity;
+            const i2 = k * 2 + axis;
+            const velocity = g.previous && elapsed > 0 ? (pivots[i2] - g.previous[i2]) / elapsed : 0;
+            acceleration[i2] = elapsed > 0 ? (velocity - g.pivotVelocity[i2]) / elapsed : 0;
+            g.pivotVelocity[i2] = velocity;
           }
           for (let r = 0; r < rows; r++) {
-            const i = (r * cols + k) * 2;
-            target[i] = rest[i] + a[0] - g.top[k][0];
-            target[i + 1] = rest[i + 1] + a[1] - g.top[k][1];
+            const i2 = (r * cols + k) * 2;
+            target[i2] = rest[i2] + a[0] - g.top[k][0];
+            target[i2 + 1] = rest[i2 + 1] + a[1] - g.top[k][1];
           }
         }
         g.previous = pivots;
@@ -2187,7 +2518,7 @@ function createCloth(engine, rig) {
           const count2 = Math.max(sub, Math.ceil(elapsed * highest * 32)), step = elapsed / count2;
           for (let n = 0; n < count2; n++) {
             const t = this.time + (n + 1) * step;
-            const breeze = (Math.sin(t * 1.1) * 0.6 + Math.sin(t * 2.3) * 0.4) * max * wind;
+            const breeze = (Math.sin(t * 1.1) * 0.6 + Math.sin(t * 2.3) * 0.4) * max2 * wind;
             for (let k = 0; k < cols; k++) {
               const ay = acceleration[k * 2 + 1], effectiveGravity = Math.max(g.gravity * 0.1, g.gravity - ay);
               const ax = Math.max(-8 * g.gravity, Math.min(8 * g.gravity, acceleration[k * 2])) - effectiveGravity * breeze / g.grid.lengths[k];
@@ -2205,8 +2536,8 @@ function createCloth(engine, rig) {
           const renderCustom = (destination, anchors, renderGain, bendGain = 1) => {
             for (let k = 0; k < cols; k++) {
               const js = g.grid.joints[k], seam = g.grid.seams[k], length = g.grid.lengths[k];
-              const vertical = max * 0.1 * Math.tanh(bounce[k] * renderGain / (max * 0.1));
-              const limit2 = 2 * Math.asin(Math.min(0.95, (max - Math.abs(vertical)) / (2 * length)));
+              const vertical = max2 * 0.1 * Math.tanh(bounce[k] * renderGain / (max2 * 0.1));
+              const limit2 = 2 * Math.asin(Math.min(0.95, (max2 - Math.abs(vertical)) / (2 * length)));
               const root = g.pendulums[k].angles[0];
               const angles = g.pendulums[k].angles.map((v) => {
                 const displayed = bendGain === 1 ? v : root + (v - root) * bendGain;
@@ -2214,17 +2545,17 @@ function createCloth(engine, rig) {
               });
               const joints = [Array.from(anchors.slice(k * 2, k * 2 + 2))];
               for (let j = 0; j < angles.length; j++) {
-                const a2 = sampleLine(seam, js[j]), b = sampleLine(seam, js[j + 1]), x = b[0] - a2[0], y = b[1] - a2[1], theta = angles[j];
-                joints.push([joints[j][0] + x * Math.cos(theta) + y * Math.sin(theta), joints[j][1] - x * Math.sin(theta) + y * Math.cos(theta)]);
+                const a2 = sampleLine(seam, js[j]), b = sampleLine(seam, js[j + 1]), x2 = b[0] - a2[0], y = b[1] - a2[1], theta = angles[j];
+                joints.push([joints[j][0] + x2 * Math.cos(theta) + y * Math.sin(theta), joints[j][1] - x2 * Math.sin(theta) + y * Math.cos(theta)]);
               }
               for (let r = 0; r < rows; r++) {
                 const v = g.grid.fractions[k][r];
                 let j = 0;
                 while (j < angles.length - 1 && v > js[j + 1] + 1e-9) j++;
                 const a2 = sampleLine(seam, js[j]), b = sampleLine(seam, v), u = (v - js[j]) / (js[j + 1] - js[j]);
-                const theta = angles[j] * (1 - 0.1 * (1 - follow) * (1 - u)), x = b[0] - a2[0], y = b[1] - a2[1], i = (r * cols + k) * 2;
-                destination[i] = joints[j][0] + x * Math.cos(theta) + y * Math.sin(theta);
-                destination[i + 1] = joints[j][1] - x * Math.sin(theta) + y * Math.cos(theta) + vertical * v;
+                const theta = angles[j] * (1 - 0.1 * (1 - follow) * (1 - u)), x2 = b[0] - a2[0], y = b[1] - a2[1], i2 = (r * cols + k) * 2;
+                destination[i2] = joints[j][0] + x2 * Math.cos(theta) + y * Math.sin(theta);
+                destination[i2 + 1] = joints[j][1] - x2 * Math.sin(theta) + y * Math.cos(theta) + vertical * v;
               }
             }
           };
@@ -2234,12 +2565,12 @@ function createCloth(engine, rig) {
         }
         for (let n = 0; n < sub; n++) {
           const t = this.time + (n + 1) * h;
-          const breeze = (Math.sin(t * 1.1) * 0.6 + Math.sin(t * 2.3) * 0.4) * max * wind;
+          const breeze = (Math.sin(t * 1.1) * 0.6 + Math.sin(t * 2.3) * 0.4) * max2 * wind;
           for (let k = 0; k < cols; k++) {
             if (g.pinned[k]) continue;
-            const i = k * 2, bottom = ((rows - 1) * cols + k) * 2;
-            const length = Math.max(1, Math.hypot(rest[bottom] - rest[i], rest[bottom + 1] - rest[i + 1]));
-            const effectiveGravity = Math.max(g.gravity * 0.1, g.gravity - acceleration[i + 1]);
+            const i2 = k * 2, bottom = ((rows - 1) * cols + k) * 2;
+            const length = Math.max(1, Math.hypot(rest[bottom] - rest[i2], rest[bottom + 1] - rest[i2 + 1]));
+            const effectiveGravity = Math.max(g.gravity * 0.1, g.gravity - acceleration[i2 + 1]);
             const link = inertiaLength * length / 2;
             const omega2 = effectiveGravity / link * frequencyMultiplier * frequencyMultiplier;
             const omega = Math.sqrt(omega2), zeta = TUNE.zeta * damping;
@@ -2247,18 +2578,18 @@ function createCloth(engine, rig) {
             const alpha = 2 * zeta * low * high / (low + high), beta = 2 * zeta / (low + high);
             const delta = angle[k] - lowerAngle[k], c = Math.cos(delta), s = Math.sin(delta);
             const v1 = angularVelocity[k], v2 = lowerAngularVelocity[k];
-            const ax = Math.max(-8 * g.gravity, Math.min(8 * g.gravity, acceleration[i]));
+            const ax = Math.max(-8 * g.gravity, Math.min(8 * g.gravity, acceleration[i2]));
             const force = (ax - effectiveGravity * breeze / length) / link;
             const damp1 = alpha * (2 * v1 + c * v2) + beta * 2 * omega2 * v1;
             const damp2 = alpha * (c * v1 + v2) + beta * omega2 * v2;
             const b1 = -2 * omega2 * Math.sin(angle[k]) - s * v2 * v2 - 2 * force * Math.cos(angle[k]) - damp1;
-            const b2 = -omega2 * Math.sin(lowerAngle[k]) + s * v1 * v1 - force * Math.cos(lowerAngle[k]) - damp2;
+            const b22 = -omega2 * Math.sin(lowerAngle[k]) + s * v1 * v1 - force * Math.cos(lowerAngle[k]) - damp2;
             const determinant = 2 - c * c;
-            angularVelocity[k] += (b1 - c * b2) / determinant * h;
-            lowerAngularVelocity[k] += (2 * b2 - c * b1) / determinant * h;
+            angularVelocity[k] += (b1 - c * b22) / determinant * h;
+            lowerAngularVelocity[k] += (2 * b22 - c * b1) / determinant * h;
             angle[k] += angularVelocity[k] * h;
             lowerAngle[k] += lowerAngularVelocity[k] * h;
-            bounceVelocity[k] += (-verticalOmega * verticalOmega * bounce[k] - 2 * verticalOmega * bounceVelocity[k] - acceleration[i + 1] * 0.15) * h;
+            bounceVelocity[k] += (-verticalOmega * verticalOmega * bounce[k] - 2 * verticalOmega * bounceVelocity[k] - acceleration[i2 + 1] * 0.15) * h;
             bounce[k] += bounceVelocity[k] * h;
           }
         }
@@ -2271,15 +2602,15 @@ function createCloth(engine, rig) {
             const top = k * 2, bottom = ((rows - 1) * cols + k) * 2;
             if (g.pinned[k]) {
               for (let r = 0; r < rows; r++) {
-                const i = (r * cols + k) * 2;
-                destination[i] = rest[i] + anchors[top] - rest[top];
-                destination[i + 1] = rest[i + 1] + anchors[top + 1] - rest[top + 1];
+                const i2 = (r * cols + k) * 2;
+                destination[i2] = rest[i2] + anchors[top] - rest[top];
+                destination[i2 + 1] = rest[i2 + 1] + anchors[top + 1] - rest[top + 1];
               }
               continue;
             }
             const length = Math.max(1, Math.hypot(rest[bottom] - rest[top], rest[bottom + 1] - rest[top + 1]));
-            const vertical = max * 0.1 * Math.tanh(bounce[k] * renderGain / (max * 0.1));
-            const limit2 = 2 * Math.asin(Math.min(0.95, (max - Math.abs(vertical)) / (2 * length)));
+            const vertical = max2 * 0.1 * Math.tanh(bounce[k] * renderGain / (max2 * 0.1));
+            const limit2 = 2 * Math.asin(Math.min(0.95, (max2 - Math.abs(vertical)) / (2 * length)));
             const theta = limit2 * Math.tanh(angle[k] * renderGain / limit2);
             const lower = limit2 * Math.tanh(lowerAngle[k] * renderGain / limit2);
             const bend = 0.1 * (1 - follow);
@@ -2287,12 +2618,12 @@ function createCloth(engine, rig) {
             const jointX = anchors[top] + halfX * Math.cos(theta) + halfY * Math.sin(theta);
             const jointY = anchors[top + 1] - halfX * Math.sin(theta) + halfY * Math.cos(theta);
             for (let r = 0; r < rows; r++) {
-              const v = r / (rows - 1), i = (r * cols + k) * 2, first = v <= 0.5;
+              const v = r / (rows - 1), i2 = (r * cols + k) * 2, first = v <= 0.5;
               const u = first ? v * 2 : (v - 0.5) * 2;
               const rotation = (first ? theta : lower) * (1 - bend + bend * u), c = Math.cos(rotation), s = Math.sin(rotation);
-              const x = halfX * u, y = halfY * u;
-              destination[i] = (first ? anchors[top] : jointX) + x * c + y * s;
-              destination[i + 1] = (first ? anchors[top + 1] : jointY) - x * s + y * c + vertical * v;
+              const x2 = halfX * u, y = halfY * u;
+              destination[i2] = (first ? anchors[top] : jointX) + x2 * c + y * s;
+              destination[i2 + 1] = (first ? anchors[top + 1] : jointY) - x2 * s + y * c + vertical * v;
             }
           }
         };
@@ -2305,7 +2636,7 @@ function createCloth(engine, rig) {
       const p = [0, 0];
       for (const g of garments) for (const { mesh, locs } of g.meshes) {
         for (let v = 0; v < locs.length; v++) {
-          place(g.out, locs[v], p);
+          place2(g.out, locs[v], p);
           mesh.pos[v * 2] = p[0];
           mesh.pos[v * 2 + 1] = p[1];
         }
@@ -2323,8 +2654,8 @@ function createCloth(engine, rig) {
 var OPEN_MOUTHS = /* @__PURE__ */ new Set(["mouth_a", "mouth_a_half", "mouth_i", "mouth_o", "mouth_e", "mouth_u"]);
 function createSpriteModule(engine, rig) {
   const { baseWeights, deformBase, MOUTH } = engine;
-  const sstep3 = (a, b, x) => {
-    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const sstep3 = (a, b, x2) => {
+    const t = Math.min(1, Math.max(0, (x2 - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
   const MOUTH_AREA = rig.mouth.area;
@@ -2345,8 +2676,8 @@ function createSpriteModule(engine, rig) {
     halfLidded: "mouth_half_lidded"
   };
   function classifyVowel(form, prev) {
-    const pad = 0.07;
-    const inside = (v, lo, hi) => v >= lo - (prev ? pad : 0) && v < hi + (prev ? pad : 0);
+    const pad2 = 0.07;
+    const inside = (v, lo, hi) => v >= lo - (prev ? pad2 : 0) && v < hi + (prev ? pad2 : 0);
     const regions = [["i", -9, -0.55], ["e", -0.55, -0.2], ["a", -0.2, 0.35], ["o", 0.35, 0.75], ["u", 0.75, 9]];
     const was = prev && regions.find((r) => r[0] === prev || prev === "aHalf" && r[0] === "a");
     if (was && inside(form, was[1], was[2])) return was[0];
@@ -2372,15 +2703,15 @@ function createSpriteModule(engine, rig) {
     if (v === "a") return open >= 0.6 ? "a" : "aHalf";
     return v;
   }
-  function mouthLineY(x) {
-    return MOUTH.cy + (x - MOUTH.cx) * Math.tan(MOUTH.angle);
+  function mouthLineY(x2) {
+    return MOUTH.cy + (x2 - MOUTH.cx) * Math.tan(MOUTH.angle);
   }
   function mouthCenterX() {
     return MOUTH_AREA.cx;
   }
-  function mouthInner(x, y) {
+  function mouthInner(x2, y) {
     const c = Math.cos(-MOUTH_AREA.angle), s = Math.sin(-MOUTH_AREA.angle);
-    const dx = x - MOUTH_AREA.cx, dy = y - MOUTH_AREA.cy;
+    const dx = x2 - MOUTH_AREA.cx, dy = y - MOUTH_AREA.cy;
     const u = (dx * c - dy * s) / MOUTH_AREA.rx, v = (dx * s + dy * c) / MOUTH_AREA.ry;
     return 1 - sstep3(0.55, 0.95, Math.hypot(u, v));
   }
@@ -2388,44 +2719,44 @@ function createSpriteModule(engine, rig) {
     const items = /* @__PURE__ */ Object.create(null);
     const shut = (n) => /^eyes_(closed|smile)(?:_[01])?$/.test(n);
     const order = (n) => shut(n) ? 1 : n.startsWith("eyes_") ? 0 : OPEN_MOUTHS.has(n) ? 3 : 2;
-    const entries = Object.entries(sheet.layers).sort((x, y) => order(x[0]) - order(y[0]));
-    for (const [name, rect] of entries) {
+    const entries2 = Object.entries(sheet.layers).sort((x2, y) => order(x2[0]) - order(y[0]));
+    for (const [name, rect] of entries2) {
       const mesh = buildGrid(rect, rig.mesh.spriteCell, alphaOf2(imgs[name]), imgs[name].width);
       const W = [], inner = [];
       for (let k = 0; k < mesh.rest.length / 2; k++) {
-        const x = mesh.rest[k * 2], y = mesh.rest[k * 2 + 1];
-        W.push(baseWeights(x, y, 0));
-        inner.push(name.startsWith("mouth") ? mouthInner(x, y) : 0);
+        const x2 = mesh.rest[k * 2], y = mesh.rest[k * 2 + 1];
+        W.push(baseWeights(x2, y, 0));
+        inner.push(name.startsWith("mouth") ? mouthInner(x2, y) : 0);
       }
       const halfEye = name === "eyes_half_0" ? 0 : name === "eyes_half_1" ? 1 : void 0;
       const layer = R.addLayer(name, imgs[name], mesh, { color: [0.4, 1, 0.8, 0.6], halfEye });
       layer.visible = false;
       items[name] = { mesh, W, inner, layer };
     }
-    const eyesDrawn = [0, 1].map((i) => Boolean(items[`eyes_closed_${i}`] && items[`eyes_half_${i}`]));
+    const eyesDrawn = [0, 1].map((i2) => Boolean(items[`eyes_closed_${i2}`] && items[`eyes_half_${i2}`]));
     const mouthShapes = { ...MOUTH_SHAPES };
     if (items.mouth_e) mouthShapes.e = { sprite: "mouth_e", ref: 0.65, width: 1 };
     if (items.mouth_u) mouthShapes.u = { sprite: "mouth_u", ref: 0.75, width: 1 };
     const mouthsDrawn = Object.values(mouthShapes).some((def) => items[def.sprite]);
-    const frameFor = (want, i) => {
-      if (want === "eyes_smile" && !items[`eyes_smile_${i}`]) want = "eyes_closed";
-      return want === "open" || items[`${want}_${i}`] ? want : "open";
+    const frameFor = (want, i2) => {
+      if (want === "eyes_smile" && !items[`eyes_smile_${i2}`]) want = "eyes_closed";
+      return want === "open" || items[`${want}_${i2}`] ? want : "open";
     };
     const tmp = [0, 0];
     let lastShape = null;
     const eyeState = [0, 1].map(() => ({ cur: "open", prev: "open", t: 1 }));
-    function place(item, P, phys, squash, width = 1) {
+    function place2(item, P, phys, squash, width = 1) {
       const r = item.mesh.rest, o = item.mesh.pos;
       for (let k = 0; k < item.W.length; k++) {
-        let x = r[k * 2];
+        let x2 = r[k * 2];
         let y = r[k * 2 + 1];
         const w = item.inner[k];
         if (w > 0) {
-          const line2 = mouthLineY(x);
+          const line2 = mouthLineY(x2);
           y = line2 + (y - line2) * (1 + (squash - 1) * w);
-          x = mouthCenterX() + (x - mouthCenterX()) * (1 + (width - 1) * w);
+          x2 = mouthCenterX() + (x2 - mouthCenterX()) * (1 + (width - 1) * w);
         }
-        deformBase(x, y, item.W[k], P, phys, tmp);
+        deformBase(x2, y, item.W[k], P, phys, tmp);
         o[k * 2] = tmp[0];
         o[k * 2 + 1] = tmp[1];
       }
@@ -2446,10 +2777,10 @@ function createSpriteModule(engine, rig) {
           [P.eyeROpen, P.eyeSmile],
           [P.eyeLOpen, P.eyeSmileL ?? P.eyeSmile]
         ];
-        eyes.forEach(([open, smile], i) => {
-          const st = eyeState[i];
-          const drawn = spec?.eyes && items[`${spec.eyes}_${i}`] ? spec.eyes : null;
-          const want = frameFor((drawn && spec.blink === false ? drawn : eyeSprite(open, smile, drawn)) ?? "open", i);
+        eyes.forEach(([open, smile], i2) => {
+          const st = eyeState[i2];
+          const drawn = spec?.eyes && items[`${spec.eyes}_${i2}`] ? spec.eyes : null;
+          const want = frameFor((drawn && spec.blink === false ? drawn : eyeSprite(open, smile, drawn)) ?? "open", i2);
           if (want !== st.cur) {
             st.prev = st.cur;
             st.cur = want;
@@ -2459,11 +2790,11 @@ function createSpriteModule(engine, rig) {
           const k = sstep3(0, 1, st.t);
           const show = (name, alpha) => {
             if (name === "open" || alpha <= 1e-3) return;
-            const it = items[`${name}_${i}`];
+            const it = items[`${name}_${i2}`];
             if (!it) return;
             it.layer.visible = true;
             it.layer.alpha = alpha;
-            place(it, P, phys, 1);
+            place2(it, P, phys, 1);
           };
           const rank = (n) => n === "open" ? -1 : shut(n) ? 1 : 0;
           if (st.t >= 1) show(st.cur, 1);
@@ -2474,7 +2805,7 @@ function createSpriteModule(engine, rig) {
             show(st.cur, 1);
             show(st.prev, 1 - k);
           }
-          covered[i] = st.cur !== "open" && k >= 0.999;
+          covered[i2] = st.cur !== "open" && k >= 0.999;
         });
         const shape = mouthShape(P.mouthOpen, P.mouthForm, lastShape);
         lastShape = shape;
@@ -2485,13 +2816,13 @@ function createSpriteModule(engine, rig) {
         if (showClosed) {
           closed.layer.visible = true;
           closed.layer.alpha = 1;
-          place(closed, P, phys, 1);
+          place2(closed, P, phys, 1);
         }
         if (mt && !(showClosed && mt === closed)) {
           mt.layer.visible = true;
           mt.layer.alpha = sstep3(MOUTH_OPEN_MIN, MOUTH_OPEN_MIN + 0.04, P.mouthOpen);
           const squash = Math.min(1.1, Math.max(0.5, P.mouthOpen / def.ref));
-          place(mt, P, phys, squash, def.width);
+          place2(mt, P, phys, squash, def.width);
         }
         const legacyClosed = mood === "angry" || mood === "sad";
         const mouthDrawn = showClosed && !legacyClosed || mouthsDrawn && (!def || Boolean(mt));
@@ -2529,22 +2860,22 @@ function expressionSpriteSpec(activeCustom, overlayName, motionExpr) {
 }
 
 // packages/runtime/src/engine/overlays.js
-function opaqueRect(alpha, width, height, pad = 6) {
+function opaqueRect(alpha, width, height, pad2 = 6) {
   let x0 = width, y0 = height, x1 = -1, y1 = -1;
   for (let y = 0; y < height; y++) {
-    const row = y * width;
-    for (let x = 0; x < width; x++) {
-      if (alpha[row + x] > 3) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
+    const row2 = y * width;
+    for (let x2 = 0; x2 < width; x2++) {
+      if (alpha[row2 + x2] > 3) {
+        if (x2 < x0) x0 = x2;
+        if (x2 > x1) x1 = x2;
         if (y < y0) y0 = y;
         if (y > y1) y1 = y;
       }
     }
   }
   if (x1 < 0) return null;
-  const left = Math.max(0, x0 - pad), top = Math.max(0, y0 - pad);
-  return [left, top, Math.min(width, x1 + 1 + pad) - left, Math.min(height, y1 + 1 + pad) - top];
+  const left = Math.max(0, x0 - pad2), top = Math.max(0, y0 - pad2);
+  return [left, top, Math.min(width, x1 + 1 + pad2) - left, Math.min(height, y1 + 1 + pad2) - top];
 }
 function createOverlayLayers(renderer, sheet, images, buildGrid, alphaOf2, baseWeights, cell = 16, width, height, crop) {
   const items = /* @__PURE__ */ new Map();
@@ -2561,8 +2892,8 @@ function createOverlayLayers(renderer, sheet, images, buildGrid, alphaOf2, baseW
     for (let y = 0; y < rh; y++) cropped.set(alpha.subarray((ry + y) * img.width + rx, (ry + y) * img.width + rx + rw), y * rw);
     const mesh = buildGrid(rect, cell, cropped, rw);
     const weights = [];
-    for (let i = 0; i < mesh.rest.length; i += 2) {
-      const w = baseWeights(mesh.rest[i], mesh.rest[i + 1], 0);
+    for (let i2 = 0; i2 < mesh.rest.length; i2 += 2) {
+      const w = baseWeights(mesh.rest[i2], mesh.rest[i2 + 1], 0);
       weights.push({ ...w, brow: 0, jaw: 0 });
     }
     const layer = renderer.addLayer(`overlay_${item.name}`, crop(img, rect), mesh);
@@ -2571,17 +2902,17 @@ function createOverlayLayers(renderer, sheet, images, buildGrid, alphaOf2, baseW
   }
   return {
     /** Shows the named overlays and hides the rest. Unknown names are ignored. */
-    set(names) {
-      const selected = new Set(names);
+    set(names2) {
+      const selected = new Set(names2);
       for (const [name, item] of items) item.layer.visible = selected.has(name);
     },
     update(P, phys, deformBase, out) {
       for (const { mesh, weights, layer } of items.values()) {
         if (!layer.visible) continue;
-        for (let i = 0; i < weights.length; i++) {
-          deformBase(mesh.rest[i * 2], mesh.rest[i * 2 + 1], weights[i], P, phys, out);
-          mesh.pos[i * 2] = out[0];
-          mesh.pos[i * 2 + 1] = out[1];
+        for (let i2 = 0; i2 < weights.length; i2++) {
+          deformBase(mesh.rest[i2 * 2], mesh.rest[i2 * 2 + 1], weights[i2], P, phys, out);
+          mesh.pos[i2 * 2] = out[0];
+          mesh.pos[i2 * 2 + 1] = out[1];
         }
       }
     }
@@ -2606,19 +2937,19 @@ function parseLipSyncSettings(input) {
   }
   return settings;
 }
-function resolveLipSync(input = {}, base = {
+function resolveLipSync(input = {}, base2 = {
   granularity: 0.5,
   openness: 0.5,
   closeSpeed: 0.5
 }) {
   const settings = parseLipSyncSettings(input);
   return {
-    granularity: settings.granularity ?? base.granularity,
-    openness: settings.openness ?? base.openness,
-    closeSpeed: settings.closeSpeed ?? base.closeSpeed
+    granularity: settings.granularity ?? base2.granularity,
+    openness: settings.openness ?? base2.openness,
+    closeSpeed: settings.closeSpeed ?? base2.closeSpeed
   };
 }
-var centered = (value, low, center, high) => value === 0.5 ? center : value < 0.5 ? low + (center - low) * value * 2 : center + (high - center) * (value - 0.5) * 2;
+var centered = (value, low, center2, high) => value === 0.5 ? center2 : value < 0.5 ? low + (center2 - low) * value * 2 : center2 + (high - center2) * (value - 0.5) * 2;
 function lipMotionOptions(settings) {
   return {
     arm: centered(settings.granularity, 0.2, 0.6, 0.9),
@@ -3033,16 +3364,16 @@ var IDLE_MOTIONS = {
     }
   }
 };
-function sampleTrack(keys, t) {
-  if (t <= keys[0][0]) return keys[0][1];
-  const n = keys.length - 1;
-  if (t >= keys[n][0]) return keys[n][1];
-  let i = 0;
-  while (t > keys[i + 1][0]) i++;
-  const [t0, v0] = keys[i], [t1, v1] = keys[i + 1];
-  const tan = (j) => j <= 0 || j >= n ? 0 : (keys[j + 1][1] - keys[j - 1][1]) / (keys[j + 1][0] - keys[j - 1][0]);
+function sampleTrack(keys2, t) {
+  if (t <= keys2[0][0]) return keys2[0][1];
+  const n = keys2.length - 1;
+  if (t >= keys2[n][0]) return keys2[n][1];
+  let i2 = 0;
+  while (t > keys2[i2 + 1][0]) i2++;
+  const [t0, v0] = keys2[i2], [t1, v1] = keys2[i2 + 1];
+  const tan = (j) => j <= 0 || j >= n ? 0 : (keys2[j + 1][1] - keys2[j - 1][1]) / (keys2[j + 1][0] - keys2[j - 1][0]);
   const h = t1 - t0, u = (t - t0) / h;
-  const m0 = tan(i) * h, m1 = tan(i + 1) * h;
+  const m0 = tan(i2) * h, m1 = tan(i2 + 1) * h;
   const u2 = u * u, u3 = u2 * u;
   return (2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * v1 + (u3 - u2) * m1;
 }
@@ -3106,10 +3437,10 @@ function sampleMoras(moras, t, granularity = 0.5) {
   let start = 0;
   for (const m of moras) {
     if (t < start + m.dur) {
-      const x = (t - start) / m.dur;
+      const x2 = (t - start) / m.dur;
       const v = VOWELS[m.vowel];
       const onset = m.onset === "lips" ? 0.05 : m.onset === "consonant" ? 0.45 : 1;
-      const k = x < 0.35 ? onset + (1 - onset) * (x / 0.35) : 1;
+      const k = x2 < 0.35 ? onset + (1 - onset) * (x2 / 0.35) : 1;
       return { open: v.open * k, form: v.form, vowel: m.vowel };
     }
     start += m.dur;
@@ -3139,8 +3470,8 @@ function sampleGroupedMoras(moras, t, granularity) {
       const v = VOWELS[vowel];
       const original = m.onset === "lips" ? 0.05 : m.onset === "consonant" ? 0.45 : 1;
       const onset = granularity < 0.5 ? 1 - (1 - original) * granularity * 2 : original * (2 - granularity * 2);
-      const attack = Math.min(m.dur * 0.35, 0.05), x = (t - start) / attack;
-      return { open: v.open * (x < 1 ? onset + (1 - onset) * x : 1), form: v.form, vowel };
+      const attack = Math.min(m.dur * 0.35, 0.05), x2 = (t - start) / attack;
+      return { open: v.open * (x2 < 1 ? onset + (1 - onset) * x2 : 1), form: v.form, vowel };
     }
     start += m.dur;
   }
@@ -3162,18 +3493,18 @@ var FACE_TRACKS = /* @__PURE__ */ new Set([
   "browY",
   "browAngle"
 ]);
-var sstep2 = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+var sstep2 = (a, b, x2) => {
+  const t = Math.min(1, Math.max(0, (x2 - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 function noise(t, seed) {
-  const i = Math.floor(t), f = t - i;
+  const i2 = Math.floor(t), f = t - i2;
   const h = (n) => {
-    const x = Math.sin((n + seed * 57.3) * 127.1) * 43758.5453;
-    return x - Math.floor(x);
+    const x2 = Math.sin((n + seed * 57.3) * 127.1) * 43758.5453;
+    return x2 - Math.floor(x2);
   };
   const u = f * f * (3 - 2 * f);
-  return (h(i) * (1 - u) + h(i + 1) * u) * 2 - 1;
+  return (h(i2) * (1 - u) + h(i2 + 1) * u) * 2 - 1;
 }
 var fbm = (t, s) => noise(t, s) * 0.7 + noise(t * 2.3, s + 9) * 0.3;
 var clamp3 = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -3443,9 +3774,9 @@ var Motion = class {
       this.breathPhase -= 1;
       this.breathPeriod = 3.2 + Math.random() * 1.4;
     }
-    const x = this.breathPhase;
-    if (x < 0.4) return sstep2(0, 0.4, x);
-    if (x < 0.88) return 1 - sstep2(0.4, 0.88, x);
+    const x2 = this.breathPhase;
+    if (x2 < 0.4) return sstep2(0, 0.4, x2);
+    if (x2 < 0.88) return 1 - sstep2(0.4, 0.88, x2);
     return 0;
   }
   // pick one at random, never the one that just played
@@ -3462,8 +3793,8 @@ var Motion = class {
     const b = this.blink;
     b.t += dt;
     if (b.t < b.start) return 1;
-    const x = (b.t - b.start) / 0.17;
-    if (x >= 1) {
+    const x2 = (b.t - b.start) / 0.17;
+    if (x2 >= 1) {
       if (b.double) {
         b.double = false;
         b.start = b.t + 0.07;
@@ -3473,7 +3804,7 @@ var Motion = class {
       }
       return 1;
     }
-    return x < 0.45 ? 1 - x / 0.45 : (x - 0.45) / 0.55;
+    return x2 < 0.45 ? 1 - x2 / 0.45 : (x2 - 0.45) / 0.55;
   }
   update(dt) {
     this.t += dt;
@@ -3548,8 +3879,8 @@ var Motion = class {
         this.onMotion?.(null);
       } else {
         M = {};
-        for (const [id, keys2] of Object.entries(def.tracks))
-          M[id] = sampleTrack(keys2, this.play.t) * (def.idle && IDLE_SCALED.test(id) ? IDLE_GAIN.amp : 1);
+        for (const [id, keys3] of Object.entries(def.tracks))
+          M[id] = sampleTrack(keys3, this.play.t) * (def.idle && IDLE_SCALED.test(id) ? IDLE_GAIN.amp : 1);
         mw = sstep2(0, 0.15, this.play.t) * (1 - sstep2(def.dur - 0.25, def.dur, this.play.t));
         for (const [id, v] of Object.entries(M)) {
           if (ADDITIVE.has(id)) T[id] += v;
@@ -3561,11 +3892,11 @@ var Motion = class {
     if (this.mode !== "manual") T.angleY += T.breath * 1.6;
     if (this.armRig?.arms && this.mode !== "manual") {
       const { arms, body, legs } = this.armRig;
-      const tilt = -T.bodyAngleZ / 10 * body.maxRoll + (legs ? legs.tilt * (1 - (legs.spine ?? 0.7)) * T.weightShift : 0);
+      const tilt2 = -T.bodyAngleZ / 10 * body.maxRoll + (legs ? legs.tilt * (1 - (legs.spine ?? 0.7)) * T.weightShift : 0);
       const time = clamp3(dt, 0, 0.05), count2 = Math.ceil(time * 240);
-      for (let i = 0; i < count2; i++) {
+      for (let i2 = 0; i2 < count2; i2++) {
         const h = time / count2;
-        this.armVelocity += (100 * (-tilt * 0.65 - this.armFollow) - 18 * this.armVelocity) * h;
+        this.armVelocity += (100 * (-tilt2 * 0.65 - this.armFollow) - 18 * this.armVelocity) * h;
         this.armFollow += this.armVelocity * h;
       }
       const swing = (arms.swing ?? ARM_DEFAULTS.swing) * Math.PI / 180;
@@ -3578,7 +3909,7 @@ var Motion = class {
       }
     }
     const E = EXPRESSIONS[this.expr].p;
-    const keys = ["eyeOpen", "eyeOpenL", "eyeSmileL", "eyeSmile", "mouthOpen", "mouthForm", "blush", "browY", "browAngle", "gx", "gy"];
+    const keys2 = ["eyeOpen", "eyeOpenL", "eyeSmileL", "eyeSmile", "mouthOpen", "mouthForm", "blush", "browY", "browAngle", "gx", "gy"];
     const target = {
       eyeOpen: E.eyeOpen ?? 1,
       eyeOpenL: E.eyeOpenL ?? E.eyeOpen ?? 1,
@@ -3593,7 +3924,7 @@ var Motion = class {
       gy: E.glance?.[1] ?? 0
     };
     const k = 1 - Math.exp(-dt * 9);
-    for (const key of keys) {
+    for (const key of keys2) {
       if (this.exprMix[key] === void 0) this.exprMix[key] = target[key];
       this.exprMix[key] += (target[key] - this.exprMix[key]) * k;
     }
@@ -3804,9 +4135,9 @@ function parseParameters(input, path) {
   const result = {};
   for (const key of Object.keys(CUSTOM_EXPRESSION_PARAMETER_RANGES)) {
     if (!Object.hasOwn(raw, key)) continue;
-    const value = raw[key], [min, max] = CUSTOM_EXPRESSION_PARAMETER_RANGES[key];
-    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
-      throw new RangeError(`${path}.${key}: expected a number from ${min} to ${max}`);
+    const value = raw[key], [min, max2] = CUSTOM_EXPRESSION_PARAMETER_RANGES[key];
+    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max2) {
+      throw new RangeError(`${path}.${key}: expected a number from ${min} to ${max2}`);
     }
     result[key] = value;
   }
@@ -3816,13 +4147,13 @@ function parseCustomExpressions(input) {
   if (!Array.isArray(input) || input.length > MAX_CUSTOM_EXPRESSIONS) {
     throw new TypeError(`expected an array of up to ${MAX_CUSTOM_EXPRESSIONS} expressions`);
   }
-  const names = /* @__PURE__ */ new Set();
+  const names2 = /* @__PURE__ */ new Set();
   return Array.from(input, (entry, index) => {
     const path = `[${index}]`;
     const { name, label, eyes, blink, mouth, parameters, overlays } = plainObject(entry, path);
     if (!isCustomExpressionName(name)) throw new TypeError(`${path}.name: invalid or reserved expression ID`);
-    if (names.has(name)) throw new TypeError(`${path}.name: duplicate expression ID "${name}"`);
-    names.add(name);
+    if (names2.has(name)) throw new TypeError(`${path}.name: duplicate expression ID "${name}"`);
+    names2.add(name);
     const result = { name };
     if (label !== void 0) {
       if (typeof label !== "string" || !label.trim() || label.trim().length > 64) {
@@ -3847,14 +4178,14 @@ function parseCustomExpressions(input) {
       if (!Array.isArray(overlays) || overlays.length > 16) {
         throw new TypeError(`${path}.overlays: expected an array of up to 16 overlay names`);
       }
-      const names2 = Array.from(overlays, (value) => {
+      const names3 = Array.from(overlays, (value) => {
         if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(value)) {
           throw new TypeError(`${path}.overlays: invalid overlay name`);
         }
         return value;
       });
-      if (new Set(names2).size !== names2.length) throw new TypeError(`${path}.overlays: duplicate overlay name`);
-      result.overlays = names2;
+      if (new Set(names3).size !== names3.length) throw new TypeError(`${path}.overlays: duplicate overlay name`);
+      result.overlays = names3;
     }
     return result;
   });
@@ -3893,10 +4224,10 @@ async function loadJson(src) {
 function loadImage(src) {
   if (imageCache.has(src)) return imageCache.get(src);
   const result = new Promise((res, rej) => {
-    const i = new Image();
-    i.onload = () => res(i);
-    i.onerror = () => rej(new Error(`failed to load ${src}`));
-    i.src = src;
+    const i2 = new Image();
+    i2.onload = () => res(i2);
+    i2.onerror = () => rej(new Error(`failed to load ${src}`));
+    i2.src = src;
   });
   imageCache.set(src, result);
   return result;
@@ -3909,35 +4240,35 @@ function channelOf(img, ch) {
   g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height).data;
   const a = new Uint8Array(c.width * c.height);
-  for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + ch];
+  for (let i2 = 0; i2 < a.length; i2++) a[i2] = d[i2 * 4 + ch];
   return a;
 }
 var alphaOf = (img) => channelOf(img, 3);
-function cropImage(img, [x, y, w, h]) {
+function cropImage(img, [x2, y, w, h]) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
-  c.getContext("2d").drawImage(img, x, y, w, h, 0, 0, w, h);
+  c.getContext("2d").drawImage(img, x2, y, w, h, 0, 0, w, h);
   return c;
 }
 function deformTassel(ch, mesh) {
   const [px, py] = ch.t.pivot, d = ch.dir, P = ch.pts;
-  const sstep3 = (a, b, x) => {
-    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  const sstep3 = (a, b, x2) => {
+    const t = Math.min(1, Math.max(0, (x2 - a) / (b - a)));
     return t * t * (3 - 2 * t);
   };
   const c1 = Math.cos(ch.phi[0]), s1 = Math.sin(ch.phi[0]);
   const c2 = Math.cos(ch.phi[1]), s2 = Math.sin(ch.phi[1]);
   const r = mesh.rest, o = mesh.pos;
-  for (let i = 0; i < r.length; i += 2) {
-    const vx = r[i] - px, vy = r[i + 1] - py;
+  for (let i2 = 0; i2 < r.length; i2 += 2) {
+    const vx = r[i2] - px, vy = r[i2 + 1] - py;
     const along = vx * d[0] + vy * d[1];
     const ax = P[0][0] + vx * c1 - vy * s1, ay = P[0][1] + vx * s1 + vy * c1;
     const ux = vx - d[0] * ch.L1, uy = vy - d[1] * ch.L1;
     const bx = P[1][0] + ux * c2 - uy * s2, by = P[1][1] + ux * s2 + uy * c2;
     const w = sstep3(ch.L1 * 0.55, ch.L1 * 1.35, along);
-    o[i] = ax + (bx - ax) * w;
-    o[i + 1] = ay + (by - ay) * w;
+    o[i2] = ax + (bx - ax) * w;
+    o[i2 + 1] = ay + (by - ay) * w;
   }
 }
 async function createMeshAvatarImpl(canvas, options) {
@@ -3964,22 +4295,22 @@ async function createMeshAvatarImpl(canvas, options) {
   const { Cloth } = createCloth(engine, rig);
   const CLOTH = rig.cloth ?? [];
   const { createSprites } = createSpriteModule(engine, rig);
-  const base = (options.assetsBase ?? "").replace(/\/?$/, "/");
+  const base2 = (options.assetsBase ?? "").replace(/\/?$/, "/");
   const asset = (name, build) => {
     if (options.assets) {
       if (!options.assets[name]) throw new Error(`Missing project asset: ${name}`);
       return options.assets[name];
     }
-    return `${base}${name}${build === void 0 ? "" : `?b=${build}`}`;
+    return `${base2}${name}${build === void 0 ? "" : `?b=${build}`}`;
   };
   const meta = await loadJson(asset("layers.json"));
   const baseName = CLOTH.length ? "base_cloth" : "base";
-  const names = [baseName, ...rig.hand ? ["hand"] : [], ...TASSELS.map((t) => t.name), ...CLOTH.map((c) => `cloth_${c.name}`), ...[0, 1].flatMap((i) => EYE_PARTS.map((p) => `eye${i}_${p}`)), "hairmask"];
-  const imgs = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await loadImage(asset(`${n}.png`, meta.build))])));
+  const names2 = [baseName, ...rig.hand ? ["hand"] : [], ...TASSELS.map((t) => t.name), ...CLOTH.map((c) => `cloth_${c.name}`), ...[0, 1].flatMap((i2) => EYE_PARTS.map((p) => `eye${i2}_${p}`)), "hairmask"];
+  const imgs = Object.fromEntries(await Promise.all(names2.map(async (n) => [n, await loadImage(asset(`${n}.png`, meta.build))])));
   if (CLOTH.length) imgs.base = imgs.base_cloth;
   const hairMask = channelOf(imgs.hairmask, 0);
-  const hairAt = (x, y) => hairMask[Math.min(IMG.h - 1, Math.max(0, Math.round(y))) * IMG.w + Math.min(IMG.w - 1, Math.max(0, Math.round(x)))] / 255;
-  const R = new Renderer(canvas, { padTop: options.padTop ?? rig.view.padTop, padSide: options.padSide ?? rig.view.padSide, fit: options.fit });
+  const hairAt = (x2, y) => hairMask[Math.min(IMG.h - 1, Math.max(0, Math.round(y))) * IMG.w + Math.min(IMG.w - 1, Math.max(0, Math.round(x2)))] / 255;
+  const R = new Renderer(canvas, { padTop: options.padTop ?? rig.view.padTop, padSide: options.padSide ?? rig.view.padSide, fit: options.fit, viewport: options.viewport });
   const rects = { base: [0, 0, IMG.w, IMG.h], ...meta.layers };
   const cloth = new Cloth();
   const addCloth = (c) => {
@@ -3991,22 +4322,22 @@ async function createMeshAvatarImpl(canvas, options) {
   CLOTH.filter((c) => c.behind).forEach(addCloth);
   const baseMesh = buildGrid(rects.base, rig.mesh.baseCell, alphaOf(imgs.base), imgs.base.width, rig.mesh.fine);
   const baseW = [];
-  for (let i = 0; i < baseMesh.rest.length / 2; i++) {
-    const x = baseMesh.rest[i * 2], y = baseMesh.rest[i * 2 + 1];
-    baseW.push(baseWeights(x, y, hairAt(x, y)));
+  for (let i2 = 0; i2 < baseMesh.rest.length / 2; i2++) {
+    const x2 = baseMesh.rest[i2 * 2], y = baseMesh.rest[i2 * 2 + 1];
+    baseW.push(baseWeights(x2, y, hairAt(x2, y)));
   }
   R.addLayer("base", imgs.base, baseMesh, { face: true });
   const eyeParts = [];
-  EYES.forEach((e, i) => {
+  EYES.forEach((e, i2) => {
     for (const part of EYE_PARTS) {
-      const n = `eye${i}_${part}`;
-      const pill = rects["eye" + i + "_ball"][2] === 64 && rects["eye" + i + "_ball"][3] === 129 && rig.image.width === 1254;
+      const n = `eye${i2}_${part}`;
+      const pill = rects["eye" + i2 + "_ball"][2] === 64 && rects["eye" + i2 + "_ball"][3] === 129 && rig.image.width === 1254;
       if (pill && part !== "ball") continue;
       const mesh = buildGrid(rects[n], part === "ball" ? rig.mesh.eyeBallCell : rig.mesh.eyeCell, pill ? new Uint8Array(64 * 129).fill(255) : alphaOf(imgs[n]), imgs[n].width);
       const W = [];
       for (let k = 0; k < mesh.rest.length / 2; k++) W.push(baseWeights(mesh.rest[k * 2], mesh.rest[k * 2 + 1], 0));
-      const layer = R.addLayer(n, imgs[n], mesh, { eyeBall: part === "ball" ? i : void 0 });
-      eyeParts.push({ e, eye: i, part, mesh, W, layer });
+      const layer = R.addLayer(n, imgs[n], mesh, { eyeBall: part === "ball" ? i2 : void 0 });
+      eyeParts.push({ e, eye: i2, part, mesh, W, layer });
     }
   });
   let sprites = null;
@@ -4016,8 +4347,8 @@ async function createMeshAvatarImpl(canvas, options) {
       const simgs = Object.fromEntries(await Promise.all(Object.keys(sheet.layers).map(async (n) => [n, await loadImage(asset(`sprites/${n}.png`, sheet.build))])));
       sprites = createSprites(R, sheet, simgs, buildGrid, alphaOf);
     }
-  } catch (err) {
-    console.warn("eye / mouth sprites not loaded:", err);
+  } catch (err2) {
+    console.warn("eye / mouth sprites not loaded:", err2);
   }
   CLOTH.filter((c) => !c.behind).forEach(addCloth);
   let overlays = null;
@@ -4025,8 +4356,8 @@ async function createMeshAvatarImpl(canvas, options) {
     const sheet = await loadJson(asset("overlays/overlays.json"));
     const images = Object.fromEntries(await Promise.all(sheet.overlays.map(async (item) => [item.name, await loadImage(asset(`overlays/${item.file}`))])));
     overlays = createOverlayLayers(R, sheet, images, buildGrid, alphaOf, baseWeights, rig.mesh.spriteCell, IMG.w, IMG.h, cropImage);
-  } catch (err) {
-    if (options.assets?.["overlays/overlays.json"]) console.warn("overlay layers not loaded:", err);
+  } catch (err2) {
+    if (options.assets?.["overlays/overlays.json"]) console.warn("overlay layers not loaded:", err2);
   }
   const tassels = TASSELS.map((t) => {
     const mesh = buildGrid(rects[t.name], rig.mesh.tasselCell, alphaOf(imgs[t.name]), imgs[t.name].width);
@@ -4034,7 +4365,7 @@ async function createMeshAvatarImpl(canvas, options) {
   });
   const handMesh = rig.hand ? buildGrid(rects.hand, rig.mesh.handCell, alphaOf(imgs.hand), imgs.hand.width) : { rest: [], pos: [] };
   const handW = [];
-  for (let i = 0; i < handMesh.rest.length / 2; i++) handW.push(handWeights(handMesh.rest[i * 2], handMesh.rest[i * 2 + 1]));
+  for (let i2 = 0; i2 < handMesh.rest.length / 2; i2++) handW.push(handWeights(handMesh.rest[i2 * 2], handMesh.rest[i2 * 2 + 1]));
   if (rig.hand) R.addLayer("hand", imgs.hand, handMesh);
   const physics = new Physics();
   const motion = new Motion(rig.view.gazeCenter ?? [rig.head.cx, rig.head.cy], !!rig.legs, rig.arms ? rig : null);
@@ -4085,10 +4416,10 @@ async function createMeshAvatarImpl(canvas, options) {
     const P = updateParameters(dt);
     const phys = physics.step(P, dt);
     const bp = baseMesh.pos, br = baseMesh.rest;
-    for (let i = 0; i < baseW.length; i++) {
-      deformBase(br[i * 2], br[i * 2 + 1], baseW[i], P, phys, tmp);
-      bp[i * 2] = tmp[0];
-      bp[i * 2 + 1] = tmp[1];
+    for (let i2 = 0; i2 < baseW.length; i2++) {
+      deformBase(br[i2 * 2], br[i2 * 2 + 1], baseW[i2], P, phys, tmp);
+      bp[i2 * 2] = tmp[0];
+      bp[i2 * 2 + 1] = tmp[1];
     }
     const eyeOpenFor = (v, eye) => sprites?.eyesDrawn[eye] ? 1 : v;
     for (const ep of eyeParts) {
@@ -4097,8 +4428,8 @@ async function createMeshAvatarImpl(canvas, options) {
       ep.layer.alpha = eyePartAlpha(ep.part, open, smile);
       const r = ep.mesh.rest, o = ep.mesh.pos;
       for (let k = 0; k < ep.W.length; k++) {
-        const x = r[k * 2], y = r[k * 2 + 1];
-        deformBase(x, eyePartY(ep.e, ep.part, x, y, open, smile), ep.W[k], P, phys, tmp);
+        const x2 = r[k * 2], y = r[k * 2 + 1];
+        deformBase(x2, eyePartY(ep.e, ep.part, x2, y, open, smile), ep.W[k], P, phys, tmp);
         o[k * 2] = tmp[0];
         o[k * 2 + 1] = tmp[1];
       }
@@ -4109,10 +4440,10 @@ async function createMeshAvatarImpl(canvas, options) {
     }
     overlays?.update(P, phys, deformBase, tmp);
     const hp = handMesh.pos, hr = handMesh.rest, HF = handFrame(P);
-    for (let i = 0; i < handW.length; i++) {
-      deformHand(hr[i * 2], hr[i * 2 + 1], handW[i], P, HF, tmp);
-      hp[i * 2] = tmp[0];
-      hp[i * 2 + 1] = tmp[1];
+    for (let i2 = 0; i2 < handW.length; i2++) {
+      deformHand(hr[i2 * 2], hr[i2 * 2 + 1], handW[i2], P, HF, tmp);
+      hp[i2 * 2] = tmp[0];
+      hp[i2 * 2 + 1] = tmp[1];
     }
     physics.chains.forEach((ch, k) => deformTassel(ch, tassels[k].mesh));
     if (CLOTH.length) {
@@ -4196,12 +4527,12 @@ async function createMeshAvatarImpl(canvas, options) {
       if (customExpressions.length) syncOverlays();
     },
     /** Show the named overlay layers (built/overlays/overlays.json) and hide the others. */
-    setOverlays(names2) {
+    setOverlays(names3) {
       if (!customExpressions.length) {
-        overlays?.set(names2);
+        overlays?.set(names3);
         return;
       }
-      userOverlays = [...names2];
+      userOverlays = [...names3];
       syncOverlays();
     },
     /**
@@ -4244,6 +4575,10 @@ async function createMeshAvatarImpl(canvas, options) {
     setLighting(value) {
       R.setLighting(value);
     },
+    /** Show { scale, x, y } of the source image from the next frame; null restores the configured fit and padding. */
+    setViewport(viewport) {
+      R.setViewport(viewport);
+    },
     getLightingStats() {
       return { ...R.lightingStats };
     },
@@ -4267,7 +4602,7 @@ async function createMeshAvatarImpl(canvas, options) {
     advance(sec, fps2 = 60) {
       if (destroyed) return;
       if (sec === 0) tick(0);
-      else for (let i = 0; i < Math.round(sec * fps2); i++) tick(1 / fps2);
+      else for (let i2 = 0; i2 < Math.round(sec * fps2); i2++) tick(1 / fps2);
     },
     /** Update motion and lip sync without drawing a hidden preview. */
     advanceParameters(sec) {
@@ -4290,7 +4625,7 @@ async function createMeshAvatar(canvas, options) {
 }
 
 // packages/runtime/src/engine/vowel-detector.ts
-var clamp5 = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
+var clamp5 = (x2, min = 0, max2 = 1) => Math.min(max2, Math.max(min, x2));
 var WINDOW = 512;
 var ORDER = 10;
 var FIRST_BIN = 125;
@@ -4327,13 +4662,13 @@ function createVowelDetector({ gain = 1 } = {}) {
       fir[offset + half] = tap;
       weight += tap;
     }
-    for (let i = 0; i < fir.length; i++) fir[i] /= weight;
+    for (let i2 = 0; i2 < fir.length; i2++) fir[i2] /= weight;
     for (let bin = 0; bin < BINS; bin++) {
       const angle = 2 * Math.PI * (FIRST_BIN + bin * BIN_HZ) / rate;
       goertzel[bin] = 2 * Math.cos(angle);
-      for (let i = 0; i < ORDER; i++) {
-        real[bin * ORDER + i] = Math.cos(angle * (i + 1));
-        imaginary[bin * ORDER + i] = Math.sin(angle * (i + 1));
+      for (let i2 = 0; i2 < ORDER; i2++) {
+        real[bin * ORDER + i2] = Math.cos(angle * (i2 + 1));
+        imaginary[bin * ORDER + i2] = Math.sin(angle * (i2 + 1));
       }
     }
   }
@@ -4342,15 +4677,15 @@ function createVowelDetector({ gain = 1 } = {}) {
     if (length < 105) return 0;
     let mean = 0;
     const start = samples.length - fir.length - (length - 1) * stride;
-    for (let i = 0; i < length; i++) {
+    for (let i2 = 0; i2 < length; i2++) {
       let value = 0;
-      const offset = start + i * stride;
+      const offset = start + i2 * stride;
       for (let tap = 0; tap < fir.length; tap++) value += samples[offset + tap] * fir[tap];
-      signal[i] = value;
+      signal[i2] = value;
       mean += value;
     }
     mean /= length;
-    for (let i = 0; i < length; i++) signal[i] -= mean;
+    for (let i2 = 0; i2 < length; i2++) signal[i2] -= mean;
     return length;
   }
   function estimatePitch(samples, length) {
@@ -4359,10 +4694,10 @@ function createVowelDetector({ gain = 1 } = {}) {
     let previous = 0, previousPrevious = 0, strongest = 0, lagAtPeak = 0;
     for (let lag = minLag; lag <= maxLag; lag++) {
       let sum = 0, left = 0, right = 0;
-      for (let i = lag; i < length; i++) {
-        const x = samples[i], y = samples[i - lag];
-        sum += x * y;
-        left += x * x;
+      for (let i2 = lag; i2 < length; i2++) {
+        const x2 = samples[i2], y = samples[i2 - lag];
+        sum += x2 * y;
+        left += x2 * x2;
         right += y * y;
       }
       const correlation = sum / (Math.sqrt(left * right) || 1);
@@ -4383,9 +4718,9 @@ function createVowelDetector({ gain = 1 } = {}) {
     if (periodicity >= 0.48) return rate / lag;
     let lower = signal[0];
     const mix = 1 - Math.exp(-2 * Math.PI * 680 / rate);
-    for (let i = 0; i < length; i++) {
-      lower += mix * (signal[i] - lower);
-      raw[i] = lower;
+    for (let i2 = 0; i2 < length; i2++) {
+      lower += mix * (signal[i2] - lower);
+      raw[i2] = lower;
     }
     const lowLag = estimatePitch(raw, length);
     if (periodicity < 0.66) return 0;
@@ -4394,11 +4729,11 @@ function createVowelDetector({ gain = 1 } = {}) {
   function correlationAt(lag, length) {
     let cross = 0, left = 0, right = 0;
     const offset = Math.ceil(lag), fraction = offset - lag;
-    for (let i = offset; i < length; i++) {
-      const a = signal[i - offset], b = signal[i - offset + 1];
-      const x = signal[i], y = a + (b - a) * fraction;
-      cross += x * y;
-      left += x * x;
+    for (let i2 = offset; i2 < length; i2++) {
+      const a = signal[i2 - offset], b = signal[i2 - offset + 1];
+      const x2 = signal[i2], y = a + (b - a) * fraction;
+      cross += x2 * y;
+      left += x2 * x2;
       right += y * y;
     }
     return cross / (Math.sqrt(left * right) || 1);
@@ -4406,18 +4741,18 @@ function createVowelDetector({ gain = 1 } = {}) {
   function estimateEnvelope(length) {
     if (windowLength !== length) {
       windowLength = length;
-      for (let i = 0; i < length; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (length - 1));
+      for (let i2 = 0; i2 < length; i2++) hann[i2] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i2 / (length - 1));
     }
     let prior = signal[0];
-    for (let i = 0; i < length; i++) {
-      const value = signal[i];
-      raw[i] = value * hann[i];
-      emphasized[i] = (value - 0.7 * prior) * hann[i];
+    for (let i2 = 0; i2 < length; i2++) {
+      const value = signal[i2];
+      raw[i2] = value * hann[i2];
+      emphasized[i2] = (value - 0.7 * prior) * hann[i2];
       prior = value;
     }
     for (let lag = 0; lag <= ORDER; lag++) {
       let sum = 0;
-      for (let i = lag; i < length; i++) sum += emphasized[i] * emphasized[i - lag];
+      for (let i2 = lag; i2 < length; i2++) sum += emphasized[i2] * emphasized[i2 - lag];
       autocorrelation[lag] = sum;
     }
     lpc.fill(0);
@@ -4425,11 +4760,11 @@ function createVowelDetector({ gain = 1 } = {}) {
     if (residual < 1e-9) return false;
     for (let order = 1; order <= ORDER; order++) {
       let cross = autocorrelation[order];
-      for (let i = 1; i < order; i++) cross += lpc[i] * autocorrelation[order - i];
+      for (let i2 = 1; i2 < order; i2++) cross += lpc[i2] * autocorrelation[order - i2];
       const reflection = clamp5(-cross / residual, -0.999, 0.999);
-      for (let i = 1; i * 2 <= order; i++) {
-        const j = order - i, left = lpc[i], right = lpc[j];
-        lpc[i] = left + reflection * right;
+      for (let i2 = 1; i2 * 2 <= order; i2++) {
+        const j = order - i2, left = lpc[i2], right = lpc[j];
+        lpc[i2] = left + reflection * right;
         lpc[j] = right + reflection * left;
       }
       lpc[order] = reflection;
@@ -4437,32 +4772,32 @@ function createVowelDetector({ gain = 1 } = {}) {
       if (order === 2 && residual < 1e-3 * autocorrelation[0]) return false;
     }
     for (let bin = 0; bin < BINS; bin++) {
-      let x = 1, y = 0;
-      for (let i = 0; i < ORDER; i++) {
-        x += lpc[i + 1] * real[bin * ORDER + i];
-        y += lpc[i + 1] * imaginary[bin * ORDER + i];
+      let x2 = 1, y = 0;
+      for (let i2 = 0; i2 < ORDER; i2++) {
+        x2 += lpc[i2 + 1] * real[bin * ORDER + i2];
+        y += lpc[i2 + 1] * imaginary[bin * ORDER + i2];
       }
-      envelope[bin] = -Math.log(x * x + y * y + 1e-12);
+      envelope[bin] = -Math.log(x2 * x2 + y * y + 1e-12);
     }
     return true;
   }
   function windowPower(multiplier, length) {
     let previous = 0, earlier = 0;
-    for (let i = 0; i < length; i++) {
-      const value = raw[i] + multiplier * previous - earlier;
+    for (let i2 = 0; i2 < length; i2++) {
+      const value = raw[i2] + multiplier * previous - earlier;
       earlier = previous;
       previous = value;
     }
     return Math.max(0, previous * previous + earlier * earlier - multiplier * previous * earlier);
   }
-  function hasVoicedHarmonics(pitch, length) {
-    const lag = rate / pitch;
+  function hasVoicedHarmonics(pitch2, length) {
+    const lag = rate / pitch2;
     const repeat = correlationAt(lag, length);
     const repeatTwice = correlationAt(2 * lag, length);
-    const angle = 2 * Math.PI * pitch / rate;
+    const angle = 2 * Math.PI * pitch2 / rate;
     let onTotal = 0, offTotal = 0, strongest = 0, runnerUp = 0;
     let below = windowPower(2 * Math.cos(angle * 0.5), length);
-    for (let multiple = 1; multiple * pitch < 2900; multiple++) {
+    for (let multiple = 1; multiple * pitch2 < 2900; multiple++) {
       const on = windowPower(2 * Math.cos(angle * multiple), length);
       const above = windowPower(2 * Math.cos(angle * (multiple + 0.5)), length);
       onTotal += on;
@@ -4496,9 +4831,9 @@ function createVowelDetector({ gain = 1 } = {}) {
   function classify(level) {
     let first = 0, secondLow = 0, hasFrontPeak = false;
     for (let bin = 1; bin < BINS - 1; bin++) {
-      const left = envelope[bin - 1], center = envelope[bin], right = envelope[bin + 1];
-      if (center <= left || center < right) continue;
-      const fraction = 0.5 * (left - right) / (left - 2 * center + right);
+      const left = envelope[bin - 1], center2 = envelope[bin], right = envelope[bin + 1];
+      if (center2 <= left || center2 < right) continue;
+      const fraction = 0.5 * (left - right) / (left - 2 * center2 + right);
       const hz = (FIRST_BIN + (bin + fraction) * BIN_HZ) / speakerScale;
       if (!first && hz >= 155 && hz <= 1080) first = hz;
       else if (!secondLow && hz >= Math.max(680, first + 180) && hz <= 1810) secondLow = hz;
@@ -4556,9 +4891,9 @@ function createVowelDetector({ gain = 1 } = {}) {
       if (inputRate !== sampleRate) prepare(sampleRate);
       const length = decimate(samples);
       if (!length) return noVowel(level);
-      const pitch = voicedPitch(length);
-      if (!pitch || !estimateEnvelope(length) || !hasVoicedHarmonics(pitch, length)) return noVowel(level);
-      const scale = clamp5(1 + (pitch - 145) * 85e-5, 0.93, 1.12);
+      const pitch2 = voicedPitch(length);
+      if (!pitch2 || !estimateEnvelope(length) || !hasVoicedHarmonics(pitch2, length)) return noVowel(level);
+      const scale = clamp5(1 + (pitch2 - 145) * 85e-5, 0.93, 1.12);
       speakerScale = speakerScale ? speakerScale + 0.06 * (scale - speakerScale) : scale;
       measureBands(length);
       return classify(level);
@@ -4566,9 +4901,2069 @@ function createVowelDetector({ gain = 1 } = {}) {
   };
 }
 
+// packages/runtime/src/format/manifest.ts
+function parseManifest(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("avatar.json: expected an object");
+  }
+  const value = input, errors = [];
+  if (value.format !== "mesh-avatar") errors.push('avatar.json.format: expected "mesh-avatar"');
+  if (value.version !== 1) errors.push(`avatar.json.version: unsupported version ${JSON.stringify(value.version) ?? "missing"} (expected 1)`);
+  if (typeof value.name !== "string" || !value.name.trim()) errors.push("avatar.json.name: expected a non-empty string");
+  const manifest = { format: "mesh-avatar", version: 1, name: value.name };
+  for (const key of ["author", "license", "thumbnail", "source"]) {
+    if (value[key] === void 0) continue;
+    if (typeof value[key] !== "string") errors.push(`avatar.json.${key}: expected a string`);
+    else manifest[key] = value[key];
+  }
+  if (value.studio !== void 0) {
+    const studio2 = value.studio;
+    if (!studio2 || typeof studio2 !== "object" || Array.isArray(studio2) || !("version" in studio2) || typeof studio2.version !== "string" || !studio2.version.trim()) {
+      errors.push("avatar.json.studio.version: expected a non-empty string");
+    } else manifest.studio = { version: studio2.version };
+  }
+  if (value.lipSync !== void 0) {
+    try {
+      manifest.lipSync = parseLipSyncSettings(value.lipSync);
+    } catch (error) {
+      errors.push(`avatar.json.lipSync: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (value.expressions !== void 0) {
+    try {
+      manifest.expressions = parseExpressionSettings(value.expressions);
+    } catch (error) {
+      errors.push(`avatar.json.expressions: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (value.customExpressions !== void 0) {
+    try {
+      manifest.customExpressions = parseCustomExpressions(value.customExpressions);
+    } catch (error) {
+      errors.push(`avatar.json.customExpressions: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (errors.length) throw new Error(errors.join("\n"));
+  return manifest;
+}
+function defaultManifest(name) {
+  return parseManifest({ format: "mesh-avatar", version: 1, name });
+}
+
+// packages/runtime/src/format/validate.ts
+var object2 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+var numbers = (value, length) => Array.isArray(value) && value.length === length && value.every((n) => typeof n === "number" && Number.isFinite(n));
+var own = (value, key) => Object.hasOwn(value, key);
+function validateAvatarFiles(files) {
+  const errors = [];
+  function json2(path, required = true) {
+    if (!own(files, path)) {
+      if (required) errors.push(`${path}: missing file`);
+      return;
+    }
+    const data = files[path];
+    if (!(data instanceof Uint8Array)) {
+      errors.push(`${path}: JSON bytes are required`);
+      return;
+    }
+    let value;
+    try {
+      value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+    } catch {
+      errors.push(`${path}: invalid UTF-8 JSON`);
+      return;
+    }
+    if (!object2(value)) {
+      errors.push(`${path}: expected an object`);
+      return;
+    }
+    return value;
+  }
+  function version(value, path, legacy = true) {
+    if (value.version === 1 || legacy && value.version === void 0) return true;
+    errors.push(`${path}.version: unsupported version ${JSON.stringify(value.version) ?? "missing"} (expected 1)`);
+    return false;
+  }
+  function image(path) {
+    if (!own(files, path)) {
+      errors.push(`${path}: missing file`);
+      return;
+    }
+    const data = files[path], size = data instanceof Uint8Array ? data.byteLength : data?.size;
+    if (!Number.isSafeInteger(size) || size <= 0) errors.push(`${path}: expected a non-empty file`);
+  }
+  function layers(value, path, directory, size) {
+    if (!object2(value)) {
+      errors.push(`${path}.layers: expected a layer rectangle map`);
+      return;
+    }
+    for (const [name, rect] of Object.entries(value)) {
+      const field = `${path}.layers.${name}`;
+      if (!/^[A-Za-z0-9_-]+$/.test(name)) {
+        errors.push(`${field}: expected a safe layer name (letters, digits, hyphens or underscores)`);
+        continue;
+      }
+      if (!numbers(rect, 4) || !rect.every(Number.isInteger) || rect[0] < 0 || rect[1] < 0 || rect[2] <= 0 || rect[3] <= 0) {
+        errors.push(`${field}: expected [x, y, width, height] with non-negative integer origins and positive integer dimensions`);
+      } else if (size && (rect[0] + rect[2] > size[0] || rect[1] + rect[3] > size[1])) {
+        errors.push(`${field}: rectangle must stay inside the image`);
+      }
+      image(`${directory}/${name}.png`);
+    }
+    return value;
+  }
+  function build(value, path) {
+    if (typeof value.build !== "string" || !value.build.trim()) errors.push(`${path}.build: expected a non-empty string`);
+  }
+  const manifest = json2("avatar.json", false);
+  if (manifest) {
+    try {
+      parseManifest(manifest);
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+  const rawRig = json2("rig.json");
+  let rig;
+  if (rawRig && version(rawRig, "rig.json", false)) {
+    const problems2 = validateRig(rawRig);
+    errors.push(...problems2.map((error) => `rig.json: ${error}`));
+    if (!problems2.length) rig = rawRig;
+  }
+  image("built/base.png");
+  image("built/hairmask.png");
+  if (rig?.cloth?.length) image("built/base_cloth.png");
+  const meta = json2("built/layers.json");
+  if (meta && version(meta, "built/layers.json")) {
+    build(meta, "built/layers.json");
+    let size;
+    if (!numbers(meta.size, 2) || !meta.size.every((n) => Number.isInteger(n) && n > 0)) {
+      errors.push("built/layers.json.size: expected [width, height] with positive integer dimensions");
+    } else {
+      size = meta.size;
+      if (rig && (size[0] !== rig.image.width || size[1] !== rig.image.height)) errors.push("built/layers.json.size: must match rig.json.image");
+    }
+    const rectangles = layers(meta.layers, "built/layers.json", "built", size);
+    if (rig && rectangles) {
+      const required = [
+        ...rig.eyes.flatMap((_, i2) => ["ball", "low", "crease", "lash"].map((part) => `eye${i2}_${part}`)),
+        ...rig.hand ? ["hand"] : [],
+        ...(rig.accessories ?? []).map((part) => part.name),
+        ...(rig.cloth ?? []).map((part) => `cloth_${part.name}`)
+      ];
+      for (const name of required) if (!own(rectangles, name)) errors.push(`built/layers.json.layers.${name}: missing required layer`);
+    }
+    if (!Array.isArray(meta.eyes) || meta.eyes.length !== 2) {
+      errors.push("built/layers.json.eyes: expected two eye curves");
+    } else meta.eyes.forEach((eye, i2) => {
+      const path = `built/layers.json.eyes[${i2}]`;
+      if (!object2(eye)) {
+        errors.push(`${path}: expected an object`);
+        return;
+      }
+      const span = numbers([eye.x0, eye.x1], 2) && eye.x0 < eye.x1;
+      if (!span) errors.push(`${path}: expected finite x0 < x1`);
+      for (const key of ["top", "bot"]) {
+        if (!numbers(eye[key], 24)) errors.push(`${path}.${key}: expected 24 finite numbers`);
+      }
+      if (numbers(eye.top, 24) && numbers(eye.bot, 24) && eye.top.some((y, k) => y > eye.bot[k])) {
+        errors.push(`${path}.top: must not exceed bottom curve`);
+      }
+      if (rig) for (const key of ["x0", "x1", "top", "bot"]) {
+        const a = eye[key], b = rig.eyes[i2][key];
+        const same = Array.isArray(b) ? numbers(a, b.length) && a.every((n, k) => n === b[k]) : a === b;
+        if (!same) errors.push(`${path}.${key}: must match rig.json.eyes[${i2}].${key}`);
+      }
+    });
+  }
+  const sprites = json2("built/sprites/sprites.json", false);
+  if (sprites && version(sprites, "built/sprites/sprites.json")) {
+    build(sprites, "built/sprites/sprites.json");
+    layers(sprites.layers, "built/sprites/sprites.json", "built/sprites", rig ? [rig.image.width, rig.image.height] : void 0);
+  }
+  const overlays = json2("built/overlays/overlays.json", false);
+  if (overlays && version(overlays, "built/overlays/overlays.json")) {
+    if (!Array.isArray(overlays.overlays)) errors.push("built/overlays/overlays.json.overlays: expected an array");
+    else {
+      const seen = /* @__PURE__ */ new Set();
+      for (const [i2, item] of overlays.overlays.entries()) {
+        const path = `built/overlays/overlays.json.overlays[${i2}]`;
+        if (!object2(item) || typeof item.name !== "string" || !/^[A-Za-z0-9_-]+$/.test(item.name) || typeof item.file !== "string" || !/^[A-Za-z0-9_-]+\.png$/.test(item.file)) {
+          errors.push(`${path}: expected { name, file } with safe names`);
+          continue;
+        }
+        if (seen.has(item.name)) errors.push(`${path}.name: duplicate overlay name`);
+        seen.add(item.name);
+        image(`built/overlays/${item.file}`);
+      }
+    }
+  }
+  return errors;
+}
+
+// node_modules/fflate/esm/browser.js
+var u8 = Uint8Array;
+var u16 = Uint16Array;
+var i32 = Int32Array;
+var fleb = new u8([
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  0,
+  /* unused */
+  0,
+  0,
+  /* impossible */
+  0
+]);
+var fdeb = new u8([
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  4,
+  5,
+  5,
+  6,
+  6,
+  7,
+  7,
+  8,
+  8,
+  9,
+  9,
+  10,
+  10,
+  11,
+  11,
+  12,
+  12,
+  13,
+  13,
+  /* unused */
+  0,
+  0
+]);
+var clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+var freb = function(eb, start) {
+  var b = new u16(31);
+  for (var i2 = 0; i2 < 31; ++i2) {
+    b[i2] = start += 1 << eb[i2 - 1];
+  }
+  var r = new i32(b[30]);
+  for (var i2 = 1; i2 < 30; ++i2) {
+    for (var j = b[i2]; j < b[i2 + 1]; ++j) {
+      r[j] = j - b[i2] << 5 | i2;
+    }
+  }
+  return { b, r };
+};
+var _a = freb(fleb, 2);
+var fl = _a.b;
+var revfl = _a.r;
+fl[28] = 258, revfl[258] = 28;
+var _b = freb(fdeb, 0);
+var fd = _b.b;
+var revfd = _b.r;
+var rev = new u16(32768);
+for (i = 0; i < 32768; ++i) {
+  x = (i & 43690) >> 1 | (i & 21845) << 1;
+  x = (x & 52428) >> 2 | (x & 13107) << 2;
+  x = (x & 61680) >> 4 | (x & 3855) << 4;
+  rev[i] = ((x & 65280) >> 8 | (x & 255) << 8) >> 1;
+}
+var x;
+var i;
+var hMap = (function(cd, mb, r) {
+  var s = cd.length;
+  var i2 = 0;
+  var l = new u16(mb);
+  for (; i2 < s; ++i2) {
+    if (cd[i2])
+      ++l[cd[i2] - 1];
+  }
+  var le = new u16(mb);
+  for (i2 = 1; i2 < mb; ++i2) {
+    le[i2] = le[i2 - 1] + l[i2 - 1] << 1;
+  }
+  var co;
+  if (r) {
+    co = new u16(1 << mb);
+    var rvb = 15 - mb;
+    for (i2 = 0; i2 < s; ++i2) {
+      if (cd[i2]) {
+        var sv = i2 << 4 | cd[i2];
+        var r_1 = mb - cd[i2];
+        var v = le[cd[i2] - 1]++ << r_1;
+        for (var m = v | (1 << r_1) - 1; v <= m; ++v) {
+          co[rev[v] >> rvb] = sv;
+        }
+      }
+    }
+  } else {
+    co = new u16(s);
+    for (i2 = 0; i2 < s; ++i2) {
+      if (cd[i2]) {
+        co[i2] = rev[le[cd[i2] - 1]++] >> 15 - cd[i2];
+      }
+    }
+  }
+  return co;
+});
+var flt = new u8(288);
+for (i = 0; i < 144; ++i)
+  flt[i] = 8;
+var i;
+for (i = 144; i < 256; ++i)
+  flt[i] = 9;
+var i;
+for (i = 256; i < 280; ++i)
+  flt[i] = 7;
+var i;
+for (i = 280; i < 288; ++i)
+  flt[i] = 8;
+var i;
+var fdt = new u8(32);
+for (i = 0; i < 32; ++i)
+  fdt[i] = 5;
+var i;
+var flm = /* @__PURE__ */ hMap(flt, 9, 0);
+var flrm = /* @__PURE__ */ hMap(flt, 9, 1);
+var fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
+var fdrm = /* @__PURE__ */ hMap(fdt, 5, 1);
+var max = function(a) {
+  var m = a[0];
+  for (var i2 = 1; i2 < a.length; ++i2) {
+    if (a[i2] > m)
+      m = a[i2];
+  }
+  return m;
+};
+var bits = function(d, p, m) {
+  var o = p / 8 | 0;
+  return (d[o] | d[o + 1] << 8) >> (p & 7) & m;
+};
+var bits16 = function(d, p) {
+  var o = p / 8 | 0;
+  return (d[o] | d[o + 1] << 8 | d[o + 2] << 16) >> (p & 7);
+};
+var shft = function(p) {
+  return (p + 7) / 8 | 0;
+};
+var slc = function(v, s, e) {
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v.length)
+    e = v.length;
+  return new u8(v.subarray(s, e));
+};
+var ec = [
+  "unexpected EOF",
+  "invalid block type",
+  "invalid length/literal",
+  "invalid distance",
+  "stream finished",
+  "no stream handler",
+  ,
+  // determined by compression function
+  "no callback",
+  "invalid UTF-8 data",
+  "extra field too long",
+  "date not in range 1980-2099",
+  "filename too long",
+  "stream finishing",
+  "invalid zip data"
+  // determined by unknown compression method
+];
+var err = function(ind, msg, nt) {
+  var e = new Error(msg || ec[ind]);
+  e.code = ind;
+  if (Error.captureStackTrace)
+    Error.captureStackTrace(e, err);
+  if (!nt)
+    throw e;
+  return e;
+};
+var inflt = function(dat, st, buf, dict) {
+  var sl = dat.length, dl = dict ? dict.length : 0;
+  if (!sl || st.f && !st.l)
+    return buf || new u8(0);
+  var noBuf = !buf;
+  var resize = noBuf || st.i != 2;
+  var noSt = st.i;
+  if (noBuf)
+    buf = new u8(sl * 3);
+  var cbuf = function(l2) {
+    var bl = buf.length;
+    if (l2 > bl) {
+      var nbuf = new u8(Math.max(bl * 2, l2));
+      nbuf.set(buf);
+      buf = nbuf;
+    }
+  };
+  var final = st.f || 0, pos = st.p || 0, bt = st.b || 0, lm = st.l, dm = st.d, lbt = st.m, dbt = st.n;
+  var tbts = sl * 8;
+  do {
+    if (!lm) {
+      final = bits(dat, pos, 1);
+      var type = bits(dat, pos + 1, 3);
+      pos += 3;
+      if (!type) {
+        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t = s + l;
+        if (t > sl) {
+          if (noSt)
+            err(0);
+          break;
+        }
+        if (resize)
+          cbuf(bt + l);
+        buf.set(dat.subarray(s, t), bt);
+        st.b = bt += l, st.p = pos = t * 8, st.f = final;
+        continue;
+      } else if (type == 1)
+        lm = flrm, dm = fdrm, lbt = 9, dbt = 5;
+      else if (type == 2) {
+        var hLit = bits(dat, pos, 31) + 257, hcLen = bits(dat, pos + 10, 15) + 4;
+        var tl = hLit + bits(dat, pos + 5, 31) + 1;
+        pos += 14;
+        var ldt = new u8(tl);
+        var clt = new u8(19);
+        for (var i2 = 0; i2 < hcLen; ++i2) {
+          clt[clim[i2]] = bits(dat, pos + i2 * 3, 7);
+        }
+        pos += hcLen * 3;
+        var clb = max(clt), clbmsk = (1 << clb) - 1;
+        var clm = hMap(clt, clb, 1);
+        for (var i2 = 0; i2 < tl; ) {
+          var r = clm[bits(dat, pos, clbmsk)];
+          pos += r & 15;
+          var s = r >> 4;
+          if (s < 16) {
+            ldt[i2++] = s;
+          } else {
+            var c = 0, n = 0;
+            if (s == 16)
+              n = 3 + bits(dat, pos, 3), pos += 2, c = ldt[i2 - 1];
+            else if (s == 17)
+              n = 3 + bits(dat, pos, 7), pos += 3;
+            else if (s == 18)
+              n = 11 + bits(dat, pos, 127), pos += 7;
+            while (n--)
+              ldt[i2++] = c;
+          }
+        }
+        var lt = ldt.subarray(0, hLit), dt = ldt.subarray(hLit);
+        lbt = max(lt);
+        dbt = max(dt);
+        lm = hMap(lt, lbt, 1);
+        dm = hMap(dt, dbt, 1);
+      } else
+        err(1);
+      if (pos > tbts) {
+        if (noSt)
+          err(0);
+        break;
+      }
+    }
+    if (resize)
+      cbuf(bt + 131072);
+    var lms = (1 << lbt) - 1, dms = (1 << dbt) - 1;
+    var lpos = pos;
+    for (; ; lpos = pos) {
+      var c = lm[bits16(dat, pos) & lms], sym = c >> 4;
+      pos += c & 15;
+      if (pos > tbts) {
+        if (noSt)
+          err(0);
+        break;
+      }
+      if (!c)
+        err(2);
+      if (sym < 256)
+        buf[bt++] = sym;
+      else if (sym == 256) {
+        lpos = pos, lm = null;
+        break;
+      } else {
+        var add = sym - 254;
+        if (sym > 264) {
+          var i2 = sym - 257, b = fleb[i2];
+          add = bits(dat, pos, (1 << b) - 1) + fl[i2];
+          pos += b;
+        }
+        var d = dm[bits16(dat, pos) & dms], dsym = d >> 4;
+        if (!d)
+          err(3);
+        pos += d & 15;
+        var dt = fd[dsym];
+        if (dsym > 3) {
+          var b = fdeb[dsym];
+          dt += bits16(dat, pos) & (1 << b) - 1, pos += b;
+        }
+        if (pos > tbts) {
+          if (noSt)
+            err(0);
+          break;
+        }
+        if (resize)
+          cbuf(bt + 131072);
+        var end = bt + add;
+        if (bt < dt) {
+          var shift = dl - dt, dend = Math.min(dt, end);
+          if (shift + bt < 0)
+            err(3);
+          for (; bt < dend; ++bt)
+            buf[bt] = dict[shift + bt];
+        }
+        for (; bt < end; ++bt)
+          buf[bt] = buf[bt - dt];
+      }
+    }
+    st.l = lm, st.p = lpos, st.b = bt, st.f = final;
+    if (lm)
+      final = 1, st.m = lbt, st.d = dm, st.n = dbt;
+  } while (!final);
+  return bt != buf.length && noBuf ? slc(buf, 0, bt) : buf.subarray(0, bt);
+};
+var wbits = function(d, p, v) {
+  v <<= p & 7;
+  var o = p / 8 | 0;
+  d[o] |= v;
+  d[o + 1] |= v >> 8;
+};
+var wbits16 = function(d, p, v) {
+  v <<= p & 7;
+  var o = p / 8 | 0;
+  d[o] |= v;
+  d[o + 1] |= v >> 8;
+  d[o + 2] |= v >> 16;
+};
+var hTree = function(d, mb) {
+  var t = [];
+  for (var i2 = 0; i2 < d.length; ++i2) {
+    if (d[i2])
+      t.push({ s: i2, f: d[i2] });
+  }
+  var s = t.length;
+  var t2 = t.slice();
+  if (!s)
+    return { t: et, l: 0 };
+  if (s == 1) {
+    var v = new u8(t[0].s + 1);
+    v[t[0].s] = 1;
+    return { t: v, l: 1 };
+  }
+  t.sort(function(a, b) {
+    return a.f - b.f;
+  });
+  t.push({ s: -1, f: 25001 });
+  var l = t[0], r = t[1], i0 = 0, i1 = 1, i22 = 2;
+  t[0] = { s: -1, f: l.f + r.f, l, r };
+  while (i1 != s - 1) {
+    l = t[t[i0].f < t[i22].f ? i0++ : i22++];
+    r = t[i0 != i1 && t[i0].f < t[i22].f ? i0++ : i22++];
+    t[i1++] = { s: -1, f: l.f + r.f, l, r };
+  }
+  var maxSym = t2[0].s;
+  for (var i2 = 1; i2 < s; ++i2) {
+    if (t2[i2].s > maxSym)
+      maxSym = t2[i2].s;
+  }
+  var tr = new u16(maxSym + 1);
+  var mbt = ln(t[i1 - 1], tr, 0);
+  if (mbt > mb) {
+    var i2 = 0, dt = 0;
+    var lft = mbt - mb, cst = 1 << lft;
+    t2.sort(function(a, b) {
+      return tr[b.s] - tr[a.s] || a.f - b.f;
+    });
+    for (; i2 < s; ++i2) {
+      var i2_1 = t2[i2].s;
+      if (tr[i2_1] > mb) {
+        dt += cst - (1 << mbt - tr[i2_1]);
+        tr[i2_1] = mb;
+      } else
+        break;
+    }
+    dt >>= lft;
+    while (dt > 0) {
+      var i2_2 = t2[i2].s;
+      if (tr[i2_2] < mb)
+        dt -= 1 << mb - tr[i2_2]++ - 1;
+      else
+        ++i2;
+    }
+    for (; i2 >= 0 && dt; --i2) {
+      var i2_3 = t2[i2].s;
+      if (tr[i2_3] == mb) {
+        --tr[i2_3];
+        ++dt;
+      }
+    }
+    mbt = mb;
+  }
+  return { t: new u8(tr), l: mbt };
+};
+var ln = function(n, l, d) {
+  return n.s == -1 ? Math.max(ln(n.l, l, d + 1), ln(n.r, l, d + 1)) : l[n.s] = d;
+};
+var lc = function(c) {
+  var s = c.length;
+  while (s && !c[--s])
+    ;
+  var cl = new u16(++s);
+  var cli = 0, cln = c[0], cls = 1;
+  var w = function(v) {
+    cl[cli++] = v;
+  };
+  for (var i2 = 1; i2 <= s; ++i2) {
+    if (c[i2] == cln && i2 != s)
+      ++cls;
+    else {
+      if (!cln && cls > 2) {
+        for (; cls > 138; cls -= 138)
+          w(32754);
+        if (cls > 2) {
+          w(cls > 10 ? cls - 11 << 5 | 28690 : cls - 3 << 5 | 12305);
+          cls = 0;
+        }
+      } else if (cls > 3) {
+        w(cln), --cls;
+        for (; cls > 6; cls -= 6)
+          w(8304);
+        if (cls > 2)
+          w(cls - 3 << 5 | 8208), cls = 0;
+      }
+      while (cls--)
+        w(cln);
+      cls = 1;
+      cln = c[i2];
+    }
+  }
+  return { c: cl.subarray(0, cli), n: s };
+};
+var clen = function(cf, cl) {
+  var l = 0;
+  for (var i2 = 0; i2 < cl.length; ++i2)
+    l += cf[i2] * cl[i2];
+  return l;
+};
+var wfblk = function(out, pos, dat) {
+  var s = dat.length;
+  var o = shft(pos + 2);
+  out[o] = s & 255;
+  out[o + 1] = s >> 8;
+  out[o + 2] = out[o] ^ 255;
+  out[o + 3] = out[o + 1] ^ 255;
+  for (var i2 = 0; i2 < s; ++i2)
+    out[o + i2 + 4] = dat[i2];
+  return (o + 4 + s) * 8;
+};
+var wblk = function(dat, out, final, syms, lf, df, eb, li, bs, bl, p) {
+  wbits(out, p++, final);
+  ++lf[256];
+  var _a2 = hTree(lf, 15), dlt = _a2.t, mlb = _a2.l;
+  var _b2 = hTree(df, 15), ddt = _b2.t, mdb = _b2.l;
+  var _c = lc(dlt), lclt = _c.c, nlc = _c.n;
+  var _d = lc(ddt), lcdt = _d.c, ndc = _d.n;
+  var lcfreq = new u16(19);
+  for (var i2 = 0; i2 < lclt.length; ++i2)
+    ++lcfreq[lclt[i2] & 31];
+  for (var i2 = 0; i2 < lcdt.length; ++i2)
+    ++lcfreq[lcdt[i2] & 31];
+  var _e = hTree(lcfreq, 7), lct = _e.t, mlcb = _e.l;
+  var nlcc = 19;
+  for (; nlcc > 4 && !lct[clim[nlcc - 1]]; --nlcc)
+    ;
+  var flen = bl + 5 << 3;
+  var ftlen = clen(lf, flt) + clen(df, fdt) + eb;
+  var dtlen = clen(lf, dlt) + clen(df, ddt) + eb + 14 + 3 * nlcc + clen(lcfreq, lct) + 2 * lcfreq[16] + 3 * lcfreq[17] + 7 * lcfreq[18];
+  if (bs >= 0 && flen <= ftlen && flen <= dtlen)
+    return wfblk(out, p, dat.subarray(bs, bs + bl));
+  var lm, ll, dm, dl;
+  wbits(out, p, 1 + (dtlen < ftlen)), p += 2;
+  if (dtlen < ftlen) {
+    lm = hMap(dlt, mlb, 0), ll = dlt, dm = hMap(ddt, mdb, 0), dl = ddt;
+    var llm = hMap(lct, mlcb, 0);
+    wbits(out, p, nlc - 257);
+    wbits(out, p + 5, ndc - 1);
+    wbits(out, p + 10, nlcc - 4);
+    p += 14;
+    for (var i2 = 0; i2 < nlcc; ++i2)
+      wbits(out, p + 3 * i2, lct[clim[i2]]);
+    p += 3 * nlcc;
+    var lcts = [lclt, lcdt];
+    for (var it = 0; it < 2; ++it) {
+      var clct = lcts[it];
+      for (var i2 = 0; i2 < clct.length; ++i2) {
+        var len = clct[i2] & 31;
+        wbits(out, p, llm[len]), p += lct[len];
+        if (len > 15)
+          wbits(out, p, clct[i2] >> 5 & 127), p += clct[i2] >> 12;
+      }
+    }
+  } else {
+    lm = flm, ll = flt, dm = fdm, dl = fdt;
+  }
+  for (var i2 = 0; i2 < li; ++i2) {
+    var sym = syms[i2];
+    if (sym > 255) {
+      var len = sym >> 18 & 31;
+      wbits16(out, p, lm[len + 257]), p += ll[len + 257];
+      if (len > 7)
+        wbits(out, p, sym >> 23 & 31), p += fleb[len];
+      var dst = sym & 31;
+      wbits16(out, p, dm[dst]), p += dl[dst];
+      if (dst > 3)
+        wbits16(out, p, sym >> 5 & 8191), p += fdeb[dst];
+    } else {
+      wbits16(out, p, lm[sym]), p += ll[sym];
+    }
+  }
+  wbits16(out, p, lm[256]);
+  return p + ll[256];
+};
+var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
+var et = /* @__PURE__ */ new u8(0);
+var dflt = function(dat, lvl, plvl, pre, post, st) {
+  var s = st.z || dat.length;
+  var o = new u8(pre + s + 5 * (1 + Math.ceil(s / 7e3)) + post);
+  var w = o.subarray(pre, o.length - post);
+  var lst = st.l;
+  var pos = (st.r || 0) & 7;
+  if (lvl) {
+    if (pos)
+      w[0] = st.r >> 3;
+    var opt = deo[lvl - 1];
+    var n = opt >> 13, c = opt & 8191;
+    var msk_1 = (1 << plvl) - 1;
+    var prev = st.p || new u16(32768), head = st.h || new u16(msk_1 + 1);
+    var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
+    var hsh = function(i3) {
+      return (dat[i3] ^ dat[i3 + 1] << bs1_1 ^ dat[i3 + 2] << bs2_1) & msk_1;
+    };
+    var syms = new i32(25e3);
+    var lf = new u16(288), df = new u16(32);
+    var lc_1 = 0, eb = 0, i2 = st.i || 0, li = 0, wi = st.w || 0, bs = 0;
+    for (; i2 + 2 < s; ++i2) {
+      var hv = hsh(i2);
+      var imod = i2 & 32767, pimod = head[hv];
+      prev[imod] = pimod;
+      head[hv] = imod;
+      if (wi <= i2) {
+        var rem = s - i2;
+        if ((lc_1 > 7e3 || li > 24576) && (rem > 423 || !lst)) {
+          pos = wblk(dat, w, 0, syms, lf, df, eb, li, bs, i2 - bs, pos);
+          li = lc_1 = eb = 0, bs = i2;
+          for (var j = 0; j < 286; ++j)
+            lf[j] = 0;
+          for (var j = 0; j < 30; ++j)
+            df[j] = 0;
+        }
+        var l = 2, d = 0, ch_1 = c, dif = imod - pimod & 32767;
+        if (rem > 2 && hv == hsh(i2 - dif)) {
+          var maxn = Math.min(n, rem) - 1;
+          var maxd = Math.min(32767, i2);
+          var ml = Math.min(258, rem);
+          while (dif <= maxd && --ch_1 && imod != pimod) {
+            if (dat[i2 + l] == dat[i2 + l - dif]) {
+              var nl = 0;
+              for (; nl < ml && dat[i2 + nl] == dat[i2 + nl - dif]; ++nl)
+                ;
+              if (nl > l) {
+                l = nl, d = dif;
+                if (nl > maxn)
+                  break;
+                var mmd = Math.min(dif, nl - 2);
+                var md = 0;
+                for (var j = 0; j < mmd; ++j) {
+                  var ti = i2 - dif + j & 32767;
+                  var pti = prev[ti];
+                  var cd = ti - pti & 32767;
+                  if (cd > md)
+                    md = cd, pimod = ti;
+                }
+              }
+            }
+            imod = pimod, pimod = prev[imod];
+            dif += imod - pimod & 32767;
+          }
+        }
+        if (d) {
+          syms[li++] = 268435456 | revfl[l] << 18 | revfd[d];
+          var lin = revfl[l] & 31, din = revfd[d] & 31;
+          eb += fleb[lin] + fdeb[din];
+          ++lf[257 + lin];
+          ++df[din];
+          wi = i2 + l;
+          ++lc_1;
+        } else {
+          syms[li++] = dat[i2];
+          ++lf[dat[i2]];
+        }
+      }
+    }
+    for (i2 = Math.max(i2, wi); i2 < s; ++i2) {
+      syms[li++] = dat[i2];
+      ++lf[dat[i2]];
+    }
+    pos = wblk(dat, w, lst, syms, lf, df, eb, li, bs, i2 - bs, pos);
+    if (!lst) {
+      st.r = pos & 7 | w[pos / 8 | 0] << 3;
+      pos -= 7;
+      st.h = head, st.p = prev, st.i = i2, st.w = wi;
+    }
+  } else {
+    for (var i2 = st.w || 0; i2 < s + lst; i2 += 65535) {
+      var e = i2 + 65535;
+      if (e >= s) {
+        w[pos / 8 | 0] = lst;
+        e = s;
+      }
+      pos = wfblk(w, pos + 1, dat.subarray(i2, e));
+    }
+    st.i = s;
+  }
+  return slc(o, 0, pre + shft(pos) + post);
+};
+var crct = /* @__PURE__ */ (function() {
+  var t = new Int32Array(256);
+  for (var i2 = 0; i2 < 256; ++i2) {
+    var c = i2, k = 9;
+    while (--k)
+      c = (c & 1 && -306674912) ^ c >>> 1;
+    t[i2] = c;
+  }
+  return t;
+})();
+var crc = function() {
+  var c = -1;
+  return {
+    p: function(d) {
+      var cr = c;
+      for (var i2 = 0; i2 < d.length; ++i2)
+        cr = crct[cr & 255 ^ d[i2]] ^ cr >>> 8;
+      c = cr;
+    },
+    d: function() {
+      return ~c;
+    }
+  };
+};
+var dopt = function(dat, opt, pre, post, st) {
+  if (!st) {
+    st = { l: 1 };
+    if (opt.dictionary) {
+      var dict = opt.dictionary.subarray(-32768);
+      var newDat = new u8(dict.length + dat.length);
+      newDat.set(dict);
+      newDat.set(dat, dict.length);
+      dat = newDat;
+      st.w = dict.length;
+    }
+  }
+  return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
+};
+var mrg = function(a, b) {
+  var o = {};
+  for (var k in a)
+    o[k] = a[k];
+  for (var k in b)
+    o[k] = b[k];
+  return o;
+};
+var b2 = function(d, b) {
+  return d[b] | d[b + 1] << 8;
+};
+var b4 = function(d, b) {
+  return (d[b] | d[b + 1] << 8 | d[b + 2] << 16 | d[b + 3] << 24) >>> 0;
+};
+var b8 = function(d, b) {
+  return b4(d, b) + b4(d, b + 4) * 4294967296;
+};
+var wbytes = function(d, b, v) {
+  for (; v; ++b)
+    d[b] = v, v >>>= 8;
+};
+function deflateSync(data, opts) {
+  return dopt(data, opts || {}, 0, 0);
+}
+function inflateSync(data, opts) {
+  return inflt(data, { i: 2 }, opts && opts.out, opts && opts.dictionary);
+}
+var fltn = function(d, p, t, o) {
+  for (var k in d) {
+    var val = d[k], n = p + k, op = o;
+    if (Array.isArray(val))
+      op = mrg(o, val[1]), val = val[0];
+    if (ArrayBuffer.isView(val))
+      t[n] = [val, op];
+    else {
+      t[n += "/"] = [new u8(0), op];
+      fltn(val, n, t, o);
+    }
+  }
+};
+var te = typeof TextEncoder != "undefined" && /* @__PURE__ */ new TextEncoder();
+var td = typeof TextDecoder != "undefined" && /* @__PURE__ */ new TextDecoder();
+var tds = 0;
+try {
+  td.decode(et, { stream: true });
+  tds = 1;
+} catch (e) {
+}
+var dutf8 = function(d) {
+  for (var r = "", i2 = 0; ; ) {
+    var c = d[i2++];
+    var eb = (c > 127) + (c > 223) + (c > 239);
+    if (i2 + eb > d.length)
+      return { s: r, r: slc(d, i2 - 1) };
+    if (!eb)
+      r += String.fromCharCode(c);
+    else if (eb == 3) {
+      c = ((c & 15) << 18 | (d[i2++] & 63) << 12 | (d[i2++] & 63) << 6 | d[i2++] & 63) - 65536, r += String.fromCharCode(55296 | c >> 10, 56320 | c & 1023);
+    } else if (eb & 1)
+      r += String.fromCharCode((c & 31) << 6 | d[i2++] & 63);
+    else
+      r += String.fromCharCode((c & 15) << 12 | (d[i2++] & 63) << 6 | d[i2++] & 63);
+  }
+};
+function strToU8(str, latin1) {
+  if (latin1) {
+    var ar_1 = new u8(str.length);
+    for (var i2 = 0; i2 < str.length; ++i2)
+      ar_1[i2] = str.charCodeAt(i2);
+    return ar_1;
+  }
+  if (te)
+    return te.encode(str);
+  var l = str.length;
+  var ar = new u8(str.length + (str.length >> 1));
+  var ai = 0;
+  var w = function(v) {
+    ar[ai++] = v;
+  };
+  for (var i2 = 0; i2 < l; ++i2) {
+    if (ai + 5 > ar.length) {
+      var n = new u8(ai + 8 + (l - i2 << 1));
+      n.set(ar);
+      ar = n;
+    }
+    var c = str.charCodeAt(i2);
+    if (c < 128 || latin1)
+      w(c);
+    else if (c < 2048)
+      w(192 | c >> 6), w(128 | c & 63);
+    else if (c > 55295 && c < 57344)
+      c = 65536 + (c & 1023 << 10) | str.charCodeAt(++i2) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
+    else
+      w(224 | c >> 12), w(128 | c >> 6 & 63), w(128 | c & 63);
+  }
+  return slc(ar, 0, ai);
+}
+function strFromU8(dat, latin1) {
+  if (latin1) {
+    var r = "";
+    for (var i2 = 0; i2 < dat.length; i2 += 16384)
+      r += String.fromCharCode.apply(null, dat.subarray(i2, i2 + 16384));
+    return r;
+  } else if (td) {
+    return td.decode(dat);
+  } else {
+    var _a2 = dutf8(dat), s = _a2.s, r = _a2.r;
+    if (r.length)
+      err(8);
+    return s;
+  }
+}
+var slzh = function(d, b) {
+  return b + 30 + b2(d, b + 26) + b2(d, b + 28);
+};
+var zh = function(d, b, z) {
+  var fnl = b2(d, b + 28), efl = b2(d, b + 30), fn = strFromU8(d.subarray(b + 46, b + 46 + fnl), !(b2(d, b + 8) & 2048)), es = b + 46 + fnl;
+  var _a2 = z64hs(d, es, efl, z, b4(d, b + 20), b4(d, b + 24), b4(d, b + 42)), sc = _a2[0], su = _a2[1], off = _a2[2];
+  return [b2(d, b + 10), sc, su, fn, es + efl + b2(d, b + 32), off];
+};
+var z64hs = function(d, b, l, z, sc, su, off) {
+  var nsc = sc == 4294967295, nsu = su == 4294967295, noff = off == 4294967295, e = b + l;
+  var nf = nsc + nsu + noff;
+  if (z && nf) {
+    for (; b + 4 < e; b += 4 + b2(d, b + 2)) {
+      if (b2(d, b) == 1) {
+        return [
+          nsc ? b8(d, b + 4 + 8 * nsu) : sc,
+          nsu ? b8(d, b + 4) : su,
+          noff ? b8(d, b + 4 + 8 * (nsu + nsc)) : off,
+          1
+        ];
+      }
+    }
+    if (z < 2)
+      err(13);
+  }
+  return [sc, su, off, 0];
+};
+var exfl = function(ex) {
+  var le = 0;
+  if (ex) {
+    for (var k in ex) {
+      var l = ex[k].length;
+      if (l > 65535)
+        err(9);
+      le += l + 4;
+    }
+  }
+  return le;
+};
+var wzh = function(d, b, f, fn, u, c, ce, co) {
+  var fl2 = fn.length, ex = f.extra, col = co && co.length;
+  var exl = exfl(ex);
+  wbytes(d, b, ce != null ? 33639248 : 67324752), b += 4;
+  if (ce != null)
+    d[b++] = 20, d[b++] = f.os;
+  d[b] = 20, b += 2;
+  d[b++] = f.flag << 1 | (c < 0 && 8), d[b++] = u && 8;
+  d[b++] = f.compression & 255, d[b++] = f.compression >> 8;
+  var dt = new Date(f.mtime == null ? Date.now() : f.mtime), y = dt.getFullYear() - 1980;
+  if (y < 0 || y > 119)
+    err(10);
+  wbytes(d, b, y << 25 | dt.getMonth() + 1 << 21 | dt.getDate() << 16 | dt.getHours() << 11 | dt.getMinutes() << 5 | dt.getSeconds() >> 1), b += 4;
+  if (c != -1) {
+    wbytes(d, b, f.crc);
+    wbytes(d, b + 4, c < 0 ? -c - 2 : c);
+    wbytes(d, b + 8, f.size);
+  }
+  wbytes(d, b + 12, fl2);
+  wbytes(d, b + 14, exl), b += 16;
+  if (ce != null) {
+    wbytes(d, b, col);
+    wbytes(d, b + 6, f.attrs);
+    wbytes(d, b + 10, ce), b += 14;
+  }
+  d.set(fn, b);
+  b += fl2;
+  if (exl) {
+    for (var k in ex) {
+      var exf = ex[k], l = exf.length;
+      wbytes(d, b, +k);
+      wbytes(d, b + 2, l);
+      d.set(exf, b + 4), b += 4 + l;
+    }
+  }
+  if (col)
+    d.set(co, b), b += col;
+  return b;
+};
+var wzf = function(o, b, c, d, e) {
+  wbytes(o, b, 101010256);
+  wbytes(o, b + 8, c);
+  wbytes(o, b + 10, c);
+  wbytes(o, b + 12, d);
+  wbytes(o, b + 16, e);
+};
+function zipSync(data, opts) {
+  if (!opts)
+    opts = {};
+  var r = {};
+  var files = [];
+  fltn(data, "", r, opts);
+  var o = 0;
+  var tot = 0;
+  for (var fn in r) {
+    var _a2 = r[fn], file = _a2[0], p = _a2[1];
+    var compression = p.level == 0 ? 0 : 8;
+    var f = strToU8(fn), s = f.length;
+    var com = p.comment, m = com && strToU8(com), ms = m && m.length;
+    var exl = exfl(p.extra);
+    if (s > 65535)
+      err(11);
+    var d = compression ? deflateSync(file, p) : file, l = d.length;
+    var c = crc();
+    c.p(file);
+    files.push(mrg(p, {
+      size: file.length,
+      crc: c.d(),
+      c: d,
+      f,
+      m,
+      u: s != fn.length || m && com.length != ms,
+      o,
+      compression
+    }));
+    o += 30 + s + exl + l;
+    tot += 76 + 2 * (s + exl) + (ms || 0) + l;
+  }
+  var out = new u8(tot + 22), oe = o, cdl = tot - o;
+  for (var i2 = 0; i2 < files.length; ++i2) {
+    var f = files[i2];
+    wzh(out, f.o, f, f.f, f.u, f.c.length);
+    var badd = 30 + f.f.length + exfl(f.extra);
+    out.set(f.c, f.o + badd);
+    wzh(out, o, f, f.f, f.u, f.c.length, f.o, f.m), o += 16 + badd + (f.m ? f.m.length : 0);
+  }
+  wzf(out, o, files.length, cdl, oe);
+  return out;
+}
+function unzipSync(data, opts) {
+  var files = {};
+  var e = data.length - 22;
+  for (; b4(data, e) != 101010256; --e) {
+    if (!e || data.length - e > 65558)
+      err(13);
+  }
+  ;
+  var c = b2(data, e + 8);
+  if (!c)
+    return {};
+  var o = b4(data, e + 16);
+  var z = b4(data, e - 20) == 117853008;
+  if (z) {
+    var ze = b4(data, e - 12);
+    z = b4(data, ze) == 101075792;
+    if (z) {
+      c = b4(data, ze + 32);
+      o = b4(data, ze + 48);
+    }
+  }
+  var fltr = opts && opts.filter;
+  for (var i2 = 0; i2 < c; ++i2) {
+    var _a2 = zh(data, o, z), c_2 = _a2[0], sc = _a2[1], su = _a2[2], fn = _a2[3], no = _a2[4], off = _a2[5], b = slzh(data, off);
+    o = no;
+    if (!fltr || fltr({
+      name: fn,
+      size: sc,
+      originalSize: su,
+      compression: c_2
+    })) {
+      if (!c_2)
+        files[fn] = slc(data, b, b + sc);
+      else if (c_2 == 8)
+        files[fn] = inflateSync(data.subarray(b, b + sc), { out: new u8(su) });
+      else
+        err(14, "unknown compression type " + c_2);
+    }
+  }
+  return files;
+}
+
 // packages/runtime/src/format/zip.ts
+var MAX_ENTRIES = 200;
 var MAX_SIZE = 64 * 1024 * 1024;
 var decoder = new TextDecoder("utf-8", { fatal: true });
+function checkEntryName(name) {
+  if (!name || name.startsWith("/") || /^[A-Za-z]:/.test(name) || name.includes("\\") || name.includes("\0") || name.split("/").includes("..")) {
+    throw new Error(`ZIP entry ${JSON.stringify(name)}: path must be relative, without .. or backslashes`);
+  }
+}
+function entries(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const invalid = (name = "(archive)") => {
+    throw new Error(`ZIP entry ${JSON.stringify(name)}: invalid or truncated ZIP`);
+  };
+  const u162 = (offset) => offset >= 0 && offset + 2 <= data.length ? view.getUint16(offset, true) : invalid();
+  const u32 = (offset) => offset >= 0 && offset + 4 <= data.length ? view.getUint32(offset, true) : invalid();
+  let end = data.length - 22;
+  for (; end >= Math.max(0, data.length - 65557); end--) {
+    if (u32(end) === 101010256 && end + 22 + u162(end + 20) === data.length) break;
+  }
+  if (end < 0 || end < data.length - 65557) invalid();
+  if (u162(end + 4) || u162(end + 6) || u162(end + 8) !== u162(end + 10)) invalid();
+  const count2 = u162(end + 10), directory = u32(end + 16), directoryEnd = directory + u32(end + 12);
+  if (directoryEnd !== end) invalid();
+  const result = [];
+  const seen = /* @__PURE__ */ new Set();
+  let position = directory;
+  for (let i2 = 0; i2 < count2; i2++) {
+    if (position + 46 > directoryEnd || u32(position) !== 33639248) invalid();
+    const length = u162(position + 28), next2 = position + 46 + length + u162(position + 30) + u162(position + 32);
+    if (next2 > directoryEnd) invalid();
+    let name;
+    try {
+      name = decoder.decode(data.subarray(position + 46, position + 46 + length));
+    } catch {
+      throw new Error("ZIP entry (invalid UTF-8 name): invalid filename");
+    }
+    checkEntryName(name);
+    if (i2 >= MAX_ENTRIES) throw new Error(`ZIP entry ${JSON.stringify(name)}: more than ${MAX_ENTRIES} entries`);
+    if (seen.has(name)) throw new Error(`ZIP entry ${JSON.stringify(name)}: duplicate entry`);
+    seen.add(name);
+    const size = u32(position + 24), compressed = u32(position + 20), offset = u32(position + 42);
+    if (size > MAX_SIZE || compressed > MAX_SIZE) throw new Error(`ZIP entry ${JSON.stringify(name)}: exceeds 64 MB`);
+    if (u162(position + 10) !== 0) throw new Error(`ZIP entry ${JSON.stringify(name)}: expected stored compression (method 0)`);
+    if (u162(position + 8) & 1) throw new Error(`ZIP entry ${JSON.stringify(name)}: encrypted entries are not supported`);
+    if (compressed !== size || offset + 30 > directory || u32(offset) !== 67324752) invalid(name);
+    const start = offset + 30 + u162(offset + 26) + u162(offset + 28);
+    if (start + size > directory || u162(offset + 8) !== 0 || u162(offset + 6) !== u162(position + 8)) invalid(name);
+    let localName;
+    try {
+      localName = decoder.decode(data.subarray(offset + 30, offset + 30 + u162(offset + 26)));
+    } catch {
+      invalid(name);
+    }
+    if (localName !== name) invalid(name);
+    result.push({ name, offset, start, size, central: position });
+    position = next2;
+  }
+  if (position !== directoryEnd) invalid();
+  return { files: result };
+}
+function unpackAvatar(input) {
+  const data = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const directory = entries(data);
+  const extracted = unzipSync(data, { filter: (entry) => entry.name !== "__proto__" });
+  const files = /* @__PURE__ */ Object.create(null);
+  for (const entry of directory.files) {
+    const bytes = entry.name === "__proto__" ? data.slice(entry.start, entry.start + entry.size) : extracted[entry.name];
+    if (!(bytes instanceof Uint8Array) || bytes.length !== entry.size) throw new Error(`ZIP entry ${JSON.stringify(entry.name)}: invalid size`);
+    files[entry.name] = bytes;
+  }
+  return files;
+}
+function packAvatar(files, options = {}) {
+  const existing = Object.hasOwn(files, "avatar.json") ? files["avatar.json"] : void 0;
+  const manifest = existing ? parseManifest(JSON.parse(decoder.decode(existing))) : defaultManifest("Avatar");
+  const bytes = existing && !options.manifest ? existing : new TextEncoder().encode(JSON.stringify(parseManifest({ ...manifest, ...options.manifest }), null, 2) + "\n");
+  const packed = /* @__PURE__ */ Object.create(null);
+  packed["avatar.json"] = bytes;
+  for (const [name, data] of Object.entries(files)) if (name !== "avatar.json") packed[name] = data;
+  for (const [i2, [name, data]] of Object.entries(packed).entries()) {
+    checkEntryName(name);
+    if (i2 >= MAX_ENTRIES) throw new Error(`ZIP entry ${JSON.stringify(name)}: more than ${MAX_ENTRIES} entries`);
+    if (data.byteLength > MAX_SIZE) throw new Error(`ZIP entry ${JSON.stringify(name)}: exceeds 64 MB`);
+  }
+  const errors = validateAvatarFiles(packed);
+  if (errors.length) throw new Error(errors.join("\n"));
+  let alias = "proto0000";
+  for (let i2 = 0; Object.hasOwn(packed, alias); i2++) alias = `proto${String(i2 + 1).padStart(4, "0")}`;
+  const input = Object.fromEntries(Object.entries(packed).map(([name, data]) => [name === "__proto__" ? alias : name, data]));
+  const archive = zipSync(input, { level: 0 });
+  if (Object.hasOwn(packed, "__proto__")) {
+    const entry = entries(archive).files.find((entry2) => entry2.name === alias);
+    const name = new TextEncoder().encode("__proto__");
+    archive.set(name, entry.offset + 30);
+    archive.set(name, entry.central + 46);
+  }
+  const directory = entries(archive);
+  const first = directory.files.find((entry) => entry.name === "avatar.json");
+  if (first.offset !== 0) {
+    const length = first.start + first.size - first.offset;
+    const reordered = new Uint8Array(archive.length);
+    reordered.set(archive.subarray(first.offset, first.offset + length));
+    reordered.set(archive.subarray(0, first.offset), length);
+    reordered.set(archive.subarray(first.offset + length), first.offset + length);
+    const view = new DataView(reordered.buffer);
+    for (const entry of directory.files) view.setUint32(entry.central + 42, entry === first ? 0 : entry.offset < first.offset ? entry.offset + length : entry.offset, true);
+    return reordered;
+  }
+  return archive;
+}
+
+// packages/runtime/src/format/open.ts
+var decode = (bytes) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+function json(bytes, path) {
+  try {
+    return decode(bytes);
+  } catch {
+    throw new Error(`${path}: invalid UTF-8 JSON`);
+  }
+}
+function assetNames(layers, sprites, overlays, rig) {
+  return [
+    "layers.json",
+    "base.png",
+    "hairmask.png",
+    ...rig?.cloth?.length ? ["base_cloth.png"] : [],
+    ...Object.keys(layers?.layers ?? {}).map((name) => `${name}.png`),
+    ...sprites ? ["sprites/sprites.json", ...Object.keys(sprites.layers ?? {}).map((name) => `sprites/${name}.png`)] : [],
+    // malformed entries are left to validateAvatarFiles, which reports them
+    ...overlays ? ["overlays/overlays.json", ...(Array.isArray(overlays.overlays) ? overlays.overlays : []).flatMap((item) => typeof item?.file === "string" ? [`overlays/${item.file}`] : [])] : []
+  ];
+}
+function assertValid(files) {
+  const errors = validateAvatarFiles(files);
+  if (errors.length) throw new Error(errors.join("\n"));
+}
+function isPackage(source) {
+  return !!source && typeof source === "object" && "manifest" in source && "rig" in source && "assets" in source && "release" in source;
+}
+function fromArchive(data) {
+  const files = unpackAvatar(data);
+  if (!Object.hasOwn(files, "avatar.json")) throw new Error("avatar.json: missing file in .mavatar archive");
+  assertValid(files);
+  const manifest = parseManifest(json(files["avatar.json"], "avatar.json"));
+  const rig = parseRig(json(files["rig.json"], "rig.json"));
+  const overlays = files["built/overlays/overlays.json"] ? json(files["built/overlays/overlays.json"], "built/overlays/overlays.json") : void 0;
+  const names2 = assetNames(
+    json(files["built/layers.json"], "built/layers.json"),
+    files["built/sprites/sprites.json"] ? json(files["built/sprites/sprites.json"], "built/sprites/sprites.json") : void 0,
+    overlays,
+    rig
+  );
+  const assets = {}, urls = [];
+  const release = () => {
+    urls.splice(0).forEach((url) => URL.revokeObjectURL(url));
+  };
+  try {
+    for (const name of new Set(names2)) {
+      const url = URL.createObjectURL(new Blob([new Uint8Array(files[`built/${name}`])], { type: name.endsWith(".json") ? "application/json" : "image/png" }));
+      urls.push(url);
+      assets[name] = url;
+    }
+  } catch (error) {
+    release();
+    throw error;
+  }
+  return { manifest, rig, assets, release };
+}
+async function openAvatar(source, options = {}) {
+  if (isPackage(source)) return source;
+  if (source instanceof Blob) return fromArchive(await source.arrayBuffer());
+  if (source instanceof ArrayBuffer || source instanceof Uint8Array) return fromArchive(source);
+  const url = new URL(source, typeof location === "undefined" ? void 0 : location.href);
+  if (/\.mavatar$/i.test(url.pathname)) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`.mavatar: could not load (${response.status})`);
+    return fromArchive(await response.arrayBuffer());
+  }
+  if (!url.pathname.endsWith("/")) url.pathname += "/";
+  const fileUrl = (path) => {
+    const result = new URL(url);
+    result.pathname += path.split("/").map(encodeURIComponent).join("/");
+    if (options.version !== void 0) result.searchParams.set("v", String(options.version));
+    return result.href;
+  };
+  const files = {};
+  async function read2(path, optional = false) {
+    const response = await fetch(fileUrl(path));
+    if (optional && (response.status === 404 || response.ok && response.headers.get("content-type")?.includes("text/html"))) return;
+    if (!response.ok) throw new Error(`${path}: could not load (${response.status})`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    files[path] = bytes;
+    return json(bytes, path);
+  }
+  const rigFile = options.rigFile ?? "rig.json";
+  checkEntryName(rigFile);
+  const [raw, metadata, manifest, sprites, overlays] = await Promise.all([
+    read2(rigFile),
+    read2("built/layers.json"),
+    read2("avatar.json", true),
+    read2("built/sprites/sprites.json", true),
+    read2("built/overlays/overlays.json", true)
+  ]);
+  if (Array.isArray(raw?.eyes) && Array.isArray(metadata?.eyes)) {
+    raw.eyes = raw.eyes.map((eye, i2) => {
+      if (!eye || typeof eye !== "object") return eye;
+      const filled = { ...eye };
+      for (const key of ["x0", "x1", "top", "bot"]) if (filled[key] === void 0) filled[key] = metadata.eyes[i2]?.[key];
+      return filled;
+    });
+  }
+  files["rig.json"] = new TextEncoder().encode(JSON.stringify(raw));
+  const names2 = assetNames(metadata, sprites, overlays, raw);
+  for (const name2 of names2) if (name2.endsWith(".png")) files[`built/${name2}`] = { size: 1 };
+  assertValid(files);
+  const rig = parseRig(raw);
+  const assets = Object.fromEntries(names2.map((name2) => [name2, fileUrl(`built/${name2}`)]));
+  const name = decodeURIComponent(url.pathname.split("/").filter(Boolean).at(-1) ?? "Avatar");
+  return { manifest: manifest === void 0 ? defaultManifest(name) : parseManifest(manifest), rig, assets, release() {
+  } };
+}
+
+// work/lite/studio.js
+var $ = (s) => document.querySelector(s);
+var all = (s) => Array.from(document.querySelectorAll(s));
+var stage = $("#stage");
+function press(b, v) {
+  b.setAttribute("aria-pressed", String(!!v));
+}
+var timer;
+function toast(text) {
+  const el = $("#toast");
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => el.hidden = true, 3100);
+}
+var read = (key, fallback) => {
+  try {
+    return JSON.parse(localStorage.getItem("xingjing:" + key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+var save = (key, value) => localStorage.setItem("xingjing:" + key, JSON.stringify(value));
+function button(parent, label, fn) {
+  let b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = fn;
+  $(parent).append(b);
+  return b;
+}
+function toggle(id, on, fn) {
+  let b = $(id);
+  press(b, on);
+  b.onclick = () => {
+    on = !on;
+    press(b, on);
+    fn(on);
+  };
+}
+function slide(parent, label, obj, key, min, max2, step, cb, unit2 = "%") {
+  const line2 = document.createElement("label"), el = document.createElement("input"), v = document.createElement("span");
+  line2.className = "slide";
+  el.type = "range";
+  el.min = min;
+  el.max = max2;
+  el.step = step;
+  el.setAttribute("aria-label", label);
+  const sync = () => {
+    el.value = obj[key];
+    v.textContent = (unit2 === "%" ? Math.round(obj[key] * 100) : Number(obj[key].toFixed(2))) + unit2;
+  };
+  el.oninput = () => {
+    obj[key] = +el.value;
+    sync();
+    cb?.();
+  };
+  line2.append(label, el, v);
+  $(parent).append(line2);
+  sync();
+  return sync;
+}
+var names = { neutral: "\u81EA\u7136", smile: "\u5FAE\u7B11", shy: "\u5BB3\u7F9E", surprise: "\u60CA\u8BB6", halfLidded: "\u534A\u772F", angry: "\u751F\u6C14", sad: "\u96BE\u8FC7", wink: "\u7728\u773C" };
+var moves = { nod: "\u70B9\u5934", tilt: "\u6B6A\u5934", think: "\u601D\u8003", giggle: "\u5077\u7B11", surprise: "\u5413\u4E00\u8DF3", shy: "\u5BB3\u7F9E", no: "\u6447\u5934", wink: "\u7728\u773C", greet: "\u6253\u62DB\u547C", lookAround: "\u73AF\u987E", glance: "\u4FA7\u76EE", sway: "\u6447\u6446", sigh: "\u53F9\u6C14", doze: "\u6253\u76F9", stretch: "\u4F38\u61D2\u8170", lean: "\u9760\u8FD1", hum: "\u54FC\u6B4C", tap: "\u6253\u62CD\u5B50", readNote: "\u770B\u7B14\u8BB0", waiting: "\u7B49\u5F85", spaceOut: "\u53D1\u5446" };
+function studio(output2, camera2, swap) {
+  let avatar, pkg, bytes, model = "default", busy = false, tab = 0, expression = "neutral", overlays = [], auto = true, sway = 1, manual = false, testing = false, lipTimer, latest = "", activeLight = 0, dirty = false;
+  const library = read("models", {}), slots = read("lights", []), light = { ...DEFAULT_LIGHTING }, lip = {}, view = { zoom: 1, x: 0, y: 0 }, options = { mirror: true, sensitivity: 1.16, smoothing: 0.22, bodyTracking: false, armsTracking: false }, svg = $("#handles");
+  const state = { options, vowels: true, get auto() {
+    return auto;
+  }, get manual() {
+    return manual;
+  }, get testing() {
+    return testing;
+  }, get editing() {
+    return !output2 && tab === 3 && $("#rigBox").open;
+  }, get id() {
+    return model;
+  } };
+  function updateTabs(i2) {
+    if (i2 === 3 && $("#scene").getAttribute("aria-pressed") === "true") $("#scene").click();
+    tab = i2;
+    all("nav button").forEach((b, j) => press(b, j === i2));
+    all(".panel").forEach((p, j) => p.hidden = i2 !== j);
+    stage.classList.toggle("edit", i2 === 3);
+    handles();
+  }
+  all("nav button").forEach((b, i2) => b.onclick = () => updateTabs(i2));
+  function selectFace(id) {
+    expression = id;
+    avatar?.setExpression(id, { parameters: !output2 });
+    for (const b of all("#faces button")) press(b, b.dataset.id === id);
+  }
+  function wireModel() {
+    $("#faces").replaceChildren();
+    $("#moves").replaceChildren();
+    $("#extra").replaceChildren();
+    avatar.expressions.forEach(({ id, label, custom }, i2) => {
+      const b = button("#faces", custom ? label : names[id] || label, () => {
+        $("#custom").open = false;
+        selectFace(id);
+      });
+      b.dataset.id = id;
+      if (i2 < 8) {
+        const key = document.createElement("small");
+        key.textContent = i2 + 1;
+        b.prepend(key);
+      }
+    });
+    avatar.motions.forEach(({ id, label }, i2) => {
+      const b = button(i2 < 6 ? "#moves" : "#extra", moves[id] || label, () => {
+        manual = true;
+        avatar.play(id);
+      });
+      b.dataset.id = id;
+    });
+    avatar.onMotion((id) => {
+      if (!id) manual = false;
+      for (const b of all("#moves button,#extra button")) press(b, b.dataset.id === id);
+    });
+    options.armsTracking = !!pkg.rig.arms;
+    $("#support").textContent = "\u5F53\u524D\u89D2\u8272\u53EF\u8DDF\u968F\u4E0A\u534A\u8EAB" + (pkg.rig.arms ? "\u3001\u624B\u81C2" : "") + (pkg.rig.legs ? "\u3001\u817F\u90E8" : "") + "\u3002\u5F00\u542F\u540E\u8BF7\u91CD\u65B0\u6821\u51C6\u3002";
+    $("#lip").replaceChildren();
+    for (const [label, key] of [["\u5F20\u5634\u5E45\u5EA6", "openness"], ["\u95ED\u5634\u901F\u5EA6", "closeSpeed"], ["\u53E3\u578B\u53D8\u5316", "granularity"]]) slide("#lip", label, lip, key, 0, 1, 0.01, () => {
+      avatar.setLipSync(lip);
+      dirty = true;
+    });
+    $("#layers").replaceChildren();
+    const url = pkg.assets["overlays/overlays.json"], owner = pkg;
+    if (url) fetch(url).then((r) => r.json()).then((sheet) => {
+      if (pkg !== owner) return;
+      for (const o of sheet.overlays) {
+        const b = button("#layers", o.name, () => {
+          overlays = overlays.includes(o.name) ? overlays.filter((k) => k !== o.name) : [...overlays, o.name];
+          avatar.setOverlays(overlays);
+          press(b, overlays.includes(o.name));
+        });
+        b.className = "mini";
+      }
+    }).catch(() => {
+    });
+    selectFace(expression);
+    refreshRig();
+  }
+  async function install(next2, data, key, rig = next2.rig, isEdit = false) {
+    const canvas = document.createElement("canvas"), manifest = next2.manifest;
+    const av2 = await createMeshAvatar(canvas, { rig, assets: next2.assets, manual: true, lipSync: isEdit ? lip : manifest.lipSync, customExpressions: manifest.customExpressions, expressions: manifest.expressions });
+    $("canvas").replaceWith(canvas);
+    avatar?.destroy();
+    if (pkg !== next2) pkg?.release();
+    avatar = av2;
+    pkg = next2;
+    swap(av2);
+    bytes = data;
+    model = key;
+    manual = testing = false;
+    clearTimeout(lipTimer);
+    if (!isEdit) {
+      needsBuild = false;
+      original = structuredClone(next2.rig);
+      history = [];
+      dirty = false;
+      expression = "neutral";
+      overlays = [];
+      Object.assign(lip, { openness: 0.5, closeSpeed: 0.5, granularity: 0.5 }, manifest.lipSync);
+      delete lip.preset;
+      Object.assign(view, { zoom: 1, x: 0, y: 0 });
+      syncView.forEach((f) => f());
+    }
+    pkg.rig = rig;
+    avatar.setSwayGain(sway);
+    avatar.setLighting(light);
+    avatar.setOverlays(overlays);
+    latest = "";
+    if (!output2) {
+      wireModel();
+      modelList();
+      save("current", key);
+    }
+    viewport();
+    handles();
+  }
+  function modelList() {
+    const el = $("#models");
+    el.replaceChildren(new Option("\u661F\u955C \xB7 \u7CBE\u4FEE\u7248", "default"));
+    for (const [k, v] of Object.entries(library)) el.add(new Option(v, k));
+    el.value = model;
+  }
+  async function load(key) {
+    if (busy) return;
+    busy = true;
+    try {
+      if (key !== "default" && !/^[a-f0-9]{64}$/.test(key)) throw Error();
+      const res = await fetch(key === "default" ? "/default.mavatar" : "/models/" + key);
+      if (!res.ok) throw Error();
+      const data = new Uint8Array(await res.arrayBuffer()), next2 = await openAvatar(data);
+      await install(next2, data, key);
+    } finally {
+      busy = false;
+    }
+  }
+  async function register(data, label) {
+    if (data.length > 64 * 1024 * 1024) throw Error();
+    const res = await fetch("/models/", { method: "POST", headers: { "Content-Type": "application/x-mavatar" }, body: data });
+    if (!res.ok) throw Error();
+    const id = await res.text();
+    library[id] = label;
+    save("models", library);
+    return id;
+  }
+  const discard = () => !dirty || confirm("\u5207\u6362\u540E\u4F1A\u4E22\u5931\u672A\u4FDD\u5B58\u7684\u7ED1\u5B9A\u548C\u53E3\u578B\u4FEE\u6539\u3002\u7EE7\u7EED\u5207\u6362\uFF1F");
+  $("#models").onchange = async (e) => {
+    let id = e.target.value;
+    if (!busy && discard()) try {
+      await load(id);
+    } catch {
+      toast("\u65E0\u6CD5\u52A0\u8F7D\u6B64\u89D2\u8272\uFF0C\u5DF2\u4FDD\u7559\u5F53\u524D\u89D2\u8272\u3002");
+    }
+    modelList();
+  };
+  $("#import").onclick = () => {
+    if (!busy && discard()) $("#file").click();
+  };
+  $("#file").onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f || busy) return;
+    busy = true;
+    try {
+      if (f.size > 64 * 1024 * 1024) throw Error();
+      const data = new Uint8Array(await f.arrayBuffer()), next2 = await openAvatar(data);
+      const key = await register(data, f.name.replace(/\.mavatar$/i, ""));
+      await install(next2, data, key);
+      toast("\u89D2\u8272\u5DF2\u52A0\u5165\u672C\u5730\u89D2\u8272\u5E93");
+    } catch (err2) {
+      console.warn(err2);
+      toast("\u5BFC\u5165\u5931\u8D25\uFF0C\u8BF7\u9009\u62E9\u5B8C\u6574\u7684 .mavatar \u6587\u4EF6\uFF08\u6700\u5927 64 MB\uFF09\u3002");
+    } finally {
+      busy = false;
+    }
+  };
+  $("#export").onclick = async () => {
+    if (needsBuild) return toast("\u8BF7\u5148\u5728\u7F16\u8F91\u89D2\u8272\u7ED1\u5B9A\u4E2D\u91CD\u5EFA\u773C\u90E8\u56FE\u5C42\u3002");
+    if (!pkg || busy) return;
+    busy = true;
+    try {
+      const files = unpackAvatar(bytes);
+      files["rig.json"] = new TextEncoder().encode(JSON.stringify(pkg.rig, null, 2));
+      const name = (library[model] || "\u661F\u955C") + "-\u526F\u672C", data = packAvatar(files, { manifest: { name, lipSync: { ...lip, preset: "custom" } } });
+      const key = await register(data, name);
+      model = key;
+      bytes = data;
+      dirty = false;
+      history = [];
+      original = structuredClone(pkg.rig);
+      modelList();
+      save("current", key);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data]));
+      a.download = name + ".mavatar";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 15e3);
+      toast("\u526F\u672C\u5DF2\u4FDD\u5B58\u5230\u89D2\u8272\u5E93\u5E76\u5BFC\u51FA");
+    } catch (err2) {
+      console.warn(err2);
+      toast("\u5BFC\u51FA\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7ED1\u5B9A\u53C2\u6570\u3002");
+    } finally {
+      busy = false;
+    }
+  };
+  toggle("#auto", true, (v) => auto = v);
+  toggle("#vowels", true, (v) => {
+    state.vowels = v;
+    if (!v) avatar?.setVoiceVowel(null);
+  });
+  toggle("#mirror", true, (v) => {
+    options.mirror = v;
+    $("video").style.transform = v ? "scaleX(-1)" : "";
+  });
+  $("video").style.transform = "scaleX(-1)";
+  toggle("#preview", false, (v) => {
+    $("video").hidden = !v;
+    if (v && !$("video").srcObject) toast("\u8BF7\u5728\u76F4\u64AD\u9875\u5F00\u542F\u6444\u50CF\u5934");
+  });
+  toggle("#body", false, (v) => {
+    options.bodyTracking = v;
+    camera2.setBodyTracking(v);
+    toast(v ? "\u8EAB\u4F53\u8FFD\u8E2A\u5DF2\u5F00\u542F\uFF0C\u8BF7\u5728\u76F4\u64AD\u9875\u6821\u51C6" : "\u5DF2\u5173\u95ED\u8EAB\u4F53\u8FFD\u8E2A");
+  });
+  slide("#track", "\u7075\u654F\u5EA6", options, "sensitivity", 0.25, 2, 0.01);
+  slide("#track", "\u5E73\u6ED1\u5EA6", options, "smoothing", 0, 1, 0.01);
+  const phys = { gain: 1 };
+  slide("#track", "\u53D1\u4E1D\u6446\u52A8", phys, "gain", 0, 2, 0.05, () => {
+    sway = phys.gain;
+    avatar?.setSwayGain(sway);
+  });
+  for (const v of ["a", "i", "u", "e", "o", "n"]) button("#testLip", v === "n" ? "\u95ED\u5634" : v.toUpperCase(), () => {
+    if (!avatar) return;
+    clearTimeout(lipTimer);
+    testing = true;
+    avatar.holdMouth(v);
+    lipTimer = setTimeout(() => {
+      testing = false;
+      avatar.stopLipSync();
+    }, 1100);
+  });
+  const sample = { eyeOpen: 1, eyeOpenL: 1, eyeSmile: 0, blush: 0, mouthOpen: 0, mouthForm: 0, gazeX: 0, gazeY: 0, pitch: 0 };
+  for (const [k, label] of Object.entries({ eyeOpen: "\u753B\u9762\u5DE6\u773C", eyeOpenL: "\u753B\u9762\u53F3\u773C", eyeSmile: "\u7B11\u773C", blush: "\u816E\u7EA2", mouthOpen: "\u5F20\u5634", mouthForm: "\u5634\u578B", gazeX: "\u5DE6\u53F3\u89C6\u7EBF", gazeY: "\u4E0A\u4E0B\u89C6\u7EBF", pitch: "\u62AC\u5934" })) {
+    const angle = k === "pitch";
+    slide("#poseControls", label, sample, k, angle ? -30 : ["mouthForm", "gazeX", "gazeY"].includes(k) ? -1 : 0, angle ? 30 : 1, angle ? 1 : 0.01, null, angle ? "\xB0" : "%");
+  }
+  state.preview = () => tab === 1 && $("#custom").open ? { eyeROpen: sample.eyeOpen, eyeLOpen: sample.eyeOpenL, eyeSmile: sample.eyeSmile, eyeSmileL: sample.eyeSmile, blush: sample.blush, mouthOpen: sample.mouthOpen, mouthForm: sample.mouthForm, gazeX: sample.gazeX, gazeY: sample.gazeY, angleY: sample.pitch } : null;
+  $("#custom").ontoggle = () => {
+    if ($("#custom").open) selectFace("neutral");
+  };
+  $("#addExpr").onclick = async () => {
+    if (!pkg || busy) return;
+    if (needsBuild) return toast("\u8BF7\u5148\u91CD\u5EFA\u773C\u90E8\u56FE\u5C42");
+    const label = $("#exprName").value.trim();
+    if (!label) return toast("\u8BF7\u586B\u5199\u8868\u60C5\u540D\u79F0");
+    busy = true;
+    try {
+      const id = "pose_" + Date.now(), name = (library[model] || "\u661F\u955C") + "\xB7" + label;
+      const list = [...pkg.manifest.customExpressions || [], { name: id, label, parameters: { ...sample, eyeSmileL: sample.eyeSmile } }];
+      const data = archive(name, list), next2 = await openAvatar(data);
+      await install(next2, data, await register(data, name));
+      $("#custom").open = false;
+      $("#exprName").value = "";
+      selectFace(id);
+      toast("\u5DF2\u4FDD\u5B58\u8868\u60C5\u548C\u89D2\u8272\u526F\u672C");
+    } catch (err2) {
+      console.warn(err2);
+      toast("\u65E0\u6CD5\u4FDD\u5B58\uFF0C\u8BF7\u68C0\u67E5\u8868\u60C5\u540D\u79F0\u548C\u6570\u91CF\u3002");
+    } finally {
+      busy = false;
+    }
+  };
+  const syncLight = [];
+  function lighting() {
+    avatar?.setLighting(light);
+    press($("#lamp"), light.enabled);
+    press($("#shadow"), light.shadow);
+    for (const k of ["hue", "ambientColor"]) $("#" + k).value = colorHex(k === "hue" ? light.color : light.ambientColor);
+    $("#mode").value = light.mode;
+    const xy = light.x * 100 + "% " + light.y * 100 + "%";
+    $("#pad").style.background = "radial-gradient(circle at " + xy + "," + colorHex(light.color) + ",#52766a 35%,#183931)";
+    $("#pad span").style.left = light.x * 100 + "%";
+    $("#pad span").style.top = light.y * 100 + "%";
+    syncLight.forEach((f) => f());
+  }
+  function illuminate() {
+    light.enabled = true;
+    lighting();
+  }
+  $("#lamp").onclick = () => {
+    light.enabled = !light.enabled;
+    lighting();
+  };
+  $("#shadow").onclick = () => {
+    light.shadow = !light.shadow;
+    illuminate();
+  };
+  $("#hue").oninput = (e) => {
+    light.color = parseInt(e.target.value.slice(1), 16);
+    illuminate();
+  };
+  $("#ambientColor").oninput = (e) => {
+    light.ambientColor = parseInt(e.target.value.slice(1), 16);
+    illuminate();
+  };
+  $("#mode").onchange = (e) => {
+    light.mode = e.target.value;
+    illuminate();
+  };
+  const bound = (n, a = 0, b = 1) => Math.max(a, Math.min(n, b));
+  const pad2 = $("#pad");
+  pad2.onpointerdown = (e) => {
+    pad2.setPointerCapture(e.pointerId);
+    pad2.onpointermove(e);
+  };
+  pad2.onpointermove = (e) => {
+    if (!pad2.hasPointerCapture(e.pointerId)) return;
+    const r = pad2.getBoundingClientRect();
+    light.x = bound((e.clientX - r.left) / r.width);
+    light.y = bound((e.clientY - r.top) / r.height);
+    illuminate();
+  };
+  for (const [i2, [key, label, max2 = 1, min = 0]] of [["intensity", "\u4EAE\u5EA6", 2], ["ambient", "\u73AF\u5883\u5149"], ["softness", "\u67D4\u548C\u5EA6"], ["rim", "\u8F6E\u5ED3\u5149"], ["strength", "\u6DF7\u5408\u5F3A\u5EA6"], ["z", "\u5149\u6E90\u9AD8\u5EA6", 2, 0.1], ["reach", "\u7167\u5C04\u8303\u56F4", 3, 0.2], ["detail", "\u7EB9\u7406\u7EC6\u8282"], ["specular", "\u9AD8\u5149"]].entries())
+    syncLight.push(slide(i2 < 4 ? "#lights" : "#fine", label, light, key, min, max2, 0.01, illuminate));
+  function slotsUI() {
+    $("#slots").replaceChildren();
+    for (let i2 = 0; i2 < 8; i2++) {
+      const b = button("#slots", i2 + 1 + (slots[i2] ? " \xB7 \u5DF2\u5B58" : " \xB7 \u7A7A"), () => recall(i2));
+      press(b, i2 === activeLight);
+    }
+    $("#saveLight").textContent = "\u4FDD\u5B58\u5230 " + (activeLight + 1);
+  }
+  function recall(i2) {
+    activeLight = i2;
+    if (slots[i2]) {
+      Object.assign(light, slots[i2]);
+      lighting();
+      toast("\u5DF2\u5E94\u7528\u706F\u5149 " + (i2 + 1));
+    } else toast("\u5DF2\u9009\u62E9\u7A7A\u9884\u8BBE " + (i2 + 1));
+    slotsUI();
+  }
+  $("#saveLight").onclick = () => {
+    slots[activeLight] = { ...light };
+    save("lights", slots);
+    slotsUI();
+    toast("\u5DF2\u4FDD\u5B58\u706F\u5149 " + (activeLight + 1));
+  };
+  $("#resetLight").onclick = () => {
+    Object.assign(light, DEFAULT_LIGHTING);
+    lighting();
+  };
+  lighting();
+  slotsUI();
+  if (!output2) addEventListener("beforeunload", (e) => {
+    if (dirty) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+  if (!output2) addEventListener("keydown", (e) => {
+    if (state.scene || e.target.matches("input,select,textarea") || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !/^(Digit|Numpad)[1-8]$/.test(e.code)) return;
+    const i2 = +e.code.slice(-1) - 1;
+    if (e.shiftKey) recall(i2);
+    else all("#faces button")[i2]?.click();
+  });
+  const syncView = [];
+  let original, history = [], drag = null, transform2 = null, needsBuild = false;
+  const part = $("#part");
+  function guide() {
+    const eye = ["opening", "roi"].includes(part.value);
+    $("#rebuild").hidden = !eye && !needsBuild;
+    $("#guide").textContent = eye ? "\u62D6\u52A8\u5706\u70B9\u540E\u91CD\u5EFA\u56FE\u5C42\u3002\u9700\u8981\u539F\u753B\u53CA\u672C\u673A uv \u4F9D\u8D56\uFF0C\u91CD\u5EFA\u6210\u529F\u4F1A\u751F\u6210\u72EC\u7ACB\u89D2\u8272\u3002" : "\u62D6\u52A8\u753B\u9762\u4E0A\u7684\u5706\u70B9\u5FAE\u8C03\u7ED1\u5B9A\uFF0C\u6A59\u8272\u70B9\u4E3A\u8F6C\u8F74\u3002\u5BFC\u51FA\u526F\u672C\u4FDD\u7559\u8C03\u6574\u3002";
+    $("#rigControls").hidden = part.value !== "hair";
+    handles();
+  }
+  part.onchange = guide;
+  function archive(name, customExpressions = pkg.manifest.customExpressions) {
+    const files = unpackAvatar(bytes);
+    files["rig.json"] = new TextEncoder().encode(JSON.stringify(pkg.rig, null, 2));
+    return packAvatar(files, { manifest: { name, customExpressions, lipSync: { ...lip, preset: "custom" } } });
+  }
+  $("#rebuild").onclick = async () => {
+    if (!pkg || busy) return;
+    if (!unpackAvatar(bytes)["source.png"]) return toast("\u6B64\u89D2\u8272\u672A\u5305\u542B\u539F\u753B\uFF0C\u65E0\u6CD5\u91CD\u5EFA\u3002");
+    busy = true;
+    const btn = $("#rebuild");
+    btn.disabled = true;
+    btn.textContent = "\u6B63\u5728\u672C\u673A\u91CD\u5EFA\u2026";
+    try {
+      const name = (library[model] || "\u661F\u955C") + "-\u91CD\u5EFA";
+      const res = await fetch("/rebuild", { method: "POST", headers: { "Content-Type": "application/x-mavatar" }, body: archive(name) });
+      if (res.status === 503) return toast("\u7F3A\u5C11 uv \u6216\u79BB\u7EBF\u4F9D\u8D56\uFF0C\u8BF7\u67E5\u770B\u4F7F\u7528\u8BF4\u660E\u3002");
+      if (!res.ok) throw Error();
+      const data = new Uint8Array(await res.arrayBuffer()), next2 = await openAvatar(data);
+      await install(next2, data, await register(data, name));
+      toast("\u56FE\u5C42\u5DF2\u91CD\u5EFA\u5E76\u53E6\u5B58\u4E3A\u65B0\u89D2\u8272");
+    } catch (e) {
+      console.warn(e);
+      toast("\u91CD\u5EFA\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u8F6E\u5ED3\u53CA\u53D6\u6837\u8303\u56F4\u3002\u539F\u89D2\u8272\u5DF2\u4FDD\u7559\u3002");
+    } finally {
+      busy = false;
+      btn.disabled = false;
+      btn.textContent = "\u91CD\u5EFA\u773C\u90E8\u56FE\u5C42";
+    }
+  };
+  state.setScene = (mode) => {
+    if (mode !== state.scene) {
+      state.scene = mode;
+      viewport();
+    }
+  };
+  function viewport() {
+    if (!pkg) return;
+    const { width: W, height: H } = pkg.rig.image, w = stage.clientWidth, h = stage.clientHeight;
+    if (state.scene) {
+      const k = Math.min(w / 1120, h / 1032), scale2 = k * 796 / H * view.zoom;
+      transform2 = { scale: scale2, x: W / 2 - (w / 2 + 72 * k + w * view.x) / scale2, y: -(h / 2 - 482 * k + h * view.y) / scale2 };
+      avatar.setViewport(transform2);
+      handles();
+      return;
+    }
+    const scale = Math.min(w / (W * (1 + 2 * (pkg.rig.view.padSide || 0))), h / (H * (1 + (pkg.rig.view.padTop || 0)))) * view.zoom;
+    const x2 = W / 2 - w * (0.5 + view.x) / scale, y = H - h * (1 + view.y) / scale;
+    transform2 = { x: x2, y, scale };
+    avatar.setViewport(transform2);
+    handles();
+  }
+  const refreshView = () => {
+    syncView.forEach((f) => f());
+    viewport();
+  };
+  for (const [key, label, min, max2] of [["zoom", "\u7F29\u653E", 0.5, 2.8], ["x", "\u6C34\u5E73\u4F4D\u7F6E", -0.75, 0.75], ["y", "\u5782\u76F4\u4F4D\u7F6E", -0.75, 0.75]]) syncView.push(slide("#framing", label, view, key, min, max2, 0.01, viewport));
+  $("#center").onclick = () => {
+    Object.assign(view, { x: 0, y: 0, zoom: 1 });
+    refreshView();
+  };
+  new ResizeObserver(viewport).observe(stage);
+  stage.addEventListener("wheel", (e) => {
+    if (tab !== 3 || output2) return;
+    e.preventDefault();
+    view.zoom = bound(view.zoom * Math.exp(-e.deltaY * 1e-3), 0.5, 2.8);
+    refreshView();
+  }, { passive: false });
+  function handles() {
+    const show = state.editing && pkg && transform2;
+    svg.toggleAttribute("hidden", !show);
+    svg.replaceChildren();
+    if (!show) return;
+    const { scale, x: x2, y } = transform2;
+    const draw = (tag, props) => {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(props)) el.setAttribute(k, v);
+      svg.append(el);
+    };
+    const rig = drag?.draft || pkg.rig;
+    const pos = ([a, b]) => [(a - x2) * scale, (b - y) * scale];
+    function dot2(point2, id) {
+      const [cx3, cy3] = pos(point2);
+      draw("circle", { cx: cx3, cy: cy3, r: 5, fill: "#21684e", "data-node": id });
+    }
+    if (["roi", "opening"].includes(part.value)) {
+      rig.eyes.forEach((eye, i2) => {
+        const line2 = eye[part.value];
+        draw("polygon", { points: line2.map((v) => pos(v).join(",")).join(" "), stroke: "#eb8135", fill: "none", "stroke-width": 2 });
+        line2.forEach((point2, j) => dot2(point2, "eye," + i2 + "," + j));
+      });
+      return;
+    }
+    if (part.value === "cheeks") {
+      rig.cheeks.forEach((point2, i2) => dot2(point2, "cheek," + i2));
+      return;
+    }
+    if (part.value === "body") {
+      [rig.body.chest, ...rig.body.shoulders].forEach((o, i2) => dot2([o.cx, o.cy], "body," + i2));
+      return;
+    }
+    if (part.value === "mouth") {
+      dot2([rig.mouth.cx, rig.mouth.cy], "mouth");
+      return;
+    }
+    for (const [i2, s] of (rig.strands || []).entries()) {
+      draw("polyline", { points: s.nodes.map((p) => pos(p).join(",")).join(" "), fill: "none", stroke: "#c4f691", "stroke-width": 2 });
+      s.nodes.forEach((p, j) => {
+        const [cx3, cy3] = pos(p);
+        draw("circle", { cx: cx3, cy: cy3, r: 5, fill: "#20654a", "data-node": i2 + "," + j });
+      });
+    }
+    const [cx2, cy2] = pos([rig.head.pivotX, rig.head.pivotY]);
+    draw("circle", { cx: cx2, cy: cy2, r: 9, fill: "#e78930", "data-node": "head" });
+  }
+  $("#rigBox").ontoggle = () => {
+    guide();
+    if (state.editing) $("#rigBox").scrollIntoView({ block: "nearest" });
+  };
+  stage.addEventListener("pointerdown", (e) => {
+    if (tab !== 3 || !pkg || busy || output2 || !["canvas", "svg", "circle", "polyline"].includes(e.target.localName)) return;
+    const node = e.target.dataset.node;
+    drag = { a: e.clientX, b: e.clientY, ...view, node, draft: node ? structuredClone(pkg.rig) : null };
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (drag.node) {
+      const r = $("canvas").getBoundingClientRect(), { scale, x: x2, y } = transform2, rig = drag.draft;
+      const a = Math.round(bound(x2 + (e.clientX - r.left) / scale, 0, rig.image.width)), b = Math.round(bound(y + (e.clientY - r.top) / scale, 0, rig.image.height));
+      const [type, i2, j] = drag.node.split(",");
+      if (type === "eye") rig.eyes[i2][part.value][j] = [a, b];
+      else if (type === "cheek") rig.cheeks[i2] = [a, b];
+      else if (type === "body") Object.assign([rig.body.chest, ...rig.body.shoulders][i2], { cx: a, cy: b });
+      else if (type === "mouth") {
+        let dx = a - rig.mouth.cx, dy = b - rig.mouth.cy;
+        for (const o of [rig.mouth, rig.mouth.area, rig.face.mouth]) {
+          o.cx += dx;
+          o.cy += dy;
+        }
+      } else if (drag.node === "head") Object.assign(rig.head, { pivotX: a, pivotY: b });
+      else {
+        const [i3, j2] = drag.node.split(",");
+        rig.strands[i3].nodes[j2] = [a, b];
+      }
+      handles();
+    } else {
+      view.x = bound(drag.x + (e.clientX - drag.a) / stage.clientWidth, -0.75, 0.75);
+      view.y = bound(drag.y + (e.clientY - drag.b) / stage.clientHeight, -0.75, 0.75);
+      refreshView();
+    }
+  });
+  stage.addEventListener("pointerup", () => {
+    const next2 = drag?.draft;
+    drag = null;
+    if (next2) edit(next2);
+  });
+  stage.addEventListener("pointercancel", () => {
+    drag = null;
+    handles();
+  });
+  async function edit(next2, undo = false) {
+    if (busy || !next2) return;
+    busy = true;
+    const prev = pkg.rig;
+    try {
+      await install(pkg, bytes, model, next2, true);
+      needsBuild = JSON.stringify(original.eyes) !== JSON.stringify(next2.eyes);
+      guide();
+      if (!undo) {
+        history.push(prev);
+        if (history.length > 24) history.shift();
+      } else history.pop();
+      dirty = true;
+    } catch (e) {
+      console.warn(e);
+      toast("\u7ED1\u5B9A\u8D85\u51FA\u53EF\u7528\u8303\u56F4\uFF0C\u5DF2\u4FDD\u7559\u4E0A\u4E00\u6B21\u8BBE\u7F6E\u3002");
+    } finally {
+      busy = false;
+      refreshRig();
+      handles();
+    }
+  }
+  function refreshRig() {
+    $("#undo").disabled = !history.length;
+    $("#rigControls").replaceChildren();
+    const draft = structuredClone(pkg.rig);
+    for (const [part2, key, label, max2] of [["head", "shiftX", "\u5DE6\u53F3\u8F6C\u52A8", 180], ["head", "shiftY", "\u4FEF\u4EF0\u5E45\u5EA6", 180], ["head", "maxRoll", "\u5934\u90E8\u503E\u659C", 0.6], ["body", "maxRoll", "\u8EAB\u4F53\u503E\u659C", 0.3]]) {
+      slide("#rigControls", label, draft[part2], key, 0, Math.max(max2, draft[part2][key]), max2 > 1 ? 1 : 0.01, null, max2 > 1 ? "px" : "");
+      $("#rigControls").lastChild.querySelector("input").onchange = () => edit(draft);
+    }
+  }
+  $("#undo").onclick = () => edit(history.at(-1), true);
+  $("#resetRig").onclick = () => edit(structuredClone(original));
+  state.start = async () => {
+    try {
+      await load(output2 ? "default" : read("current", "default"));
+    } catch {
+      await load("default");
+      toast("\u4E0A\u6B21\u7684\u89D2\u8272\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u5DF2\u6253\u5F00\u5185\u7F6E\u89D2\u8272\u3002");
+    }
+  };
+  state.packet = () => ({ model, expression, overlays, light, view, sway });
+  let retry = 0;
+  state.receive = (msg) => {
+    if (msg.model !== model) {
+      if (!busy && Date.now() > retry) load(msg.model).catch(() => {
+        retry = Date.now() + 4e3;
+      });
+      return;
+    }
+    const key = JSON.stringify([msg.expression, msg.overlays, msg.light, msg.view, msg.sway]);
+    if (key === latest) return;
+    latest = key;
+    if (avatar.expressions.some((e) => e.id === msg.expression)) selectFace(msg.expression);
+    avatar.setOverlays(msg.overlays || []);
+    avatar.setSwayGain(msg.sway ?? 1);
+    if (parseLighting(msg.light)) avatar.setLighting(msg.light);
+    if (msg.view) {
+      Object.assign(view, msg.view);
+      viewport();
+    }
+  };
+  return state;
+}
 
 // src/live/face-tracker.ts
 function createTrackingWorker(url = "/mediapipe/tracking-worker.js") {
@@ -4576,7 +6971,7 @@ function createTrackingWorker(url = "/mediapipe/tracking-worker.js") {
 }
 
 // src/live/body-tracking.ts
-var clamp6 = (value, min, max) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
+var clamp6 = (value, min, max2) => Math.max(min, Math.min(max2, Number.isFinite(value) ? value : min));
 var usable = (p, threshold) => p && [p.x, p.y, p.visibility, p.presence ?? 1].every(Number.isFinite) && p.visibility >= threshold && (p.presence ?? 1) >= 0.5;
 var BODY_DEAD_ZONE = Object.freeze({ shift: 0.04, roll: 2, hips: 0.04 });
 var smooth3 = (a, b, value) => {
@@ -4594,7 +6989,7 @@ function readHips(body) {
 }
 function readBody(body) {
   if (!body || !Number.isFinite(body.aspect) || body.aspect <= 0 || body.shoulders?.length !== 2 || !body.shoulders?.every((p) => usable(p, 0.55))) return null;
-  const [a, b] = [...body.shoulders].sort((a2, b2) => a2.x - b2.x), dx = (b.x - a.x) * body.aspect, dy = b.y - a.y;
+  const [a, b] = [...body.shoulders].sort((a2, b3) => a2.x - b3.x), dx = (b.x - a.x) * body.aspect, dy = b.y - a.y;
   const width = Math.hypot(dx, dy);
   if (width < 0.03) return null;
   return {
@@ -4703,9 +7098,9 @@ var ArmPose = class {
     this.roll = readBody(body)?.roll ?? this.roll;
     this.sides.forEach((channels, side) => {
       const angles = readArm(body, side, this.roll);
-      for (const [i, value] of [angles?.upper, angles?.bend].entries()) {
+      for (const [i2, value] of [angles?.upper, angles?.bend].entries()) {
         if (value === void 0) continue;
-        const c = channels[i];
+        const c = channels[i2];
         c.value = value;
         c.seen = now;
         if (c.neutral === null) c.neutral = value;
@@ -4729,11 +7124,11 @@ var ArmPose = class {
   }
   activity(now) {
     let activity = 0;
-    for (const channels of this.sides) for (const [i, c] of channels.entries()) {
+    for (const channels of this.sides) for (const [i2, c] of channels.entries()) {
       if (c.neutral === null) continue;
       const confidence = Math.exp(-Math.max(0, now - c.seen - 500) / 200);
-      const delta = Math.abs(i === 0 ? angleDelta(c.value, c.neutral) : c.value - c.neutral);
-      activity = Math.max(activity, confidence * (i === 0 ? smooth3(10, 30, delta) : smooth3(15, 45, delta)));
+      const delta = Math.abs(i2 === 0 ? angleDelta(c.value, c.neutral) : c.value - c.neutral);
+      activity = Math.max(activity, confidence * (i2 === 0 ? smooth3(10, 30, delta) : smooth3(15, 45, delta)));
     }
     return activity;
   }
@@ -4746,17 +7141,17 @@ var ArmPose = class {
     const gain = clamp6(options.sensitivity, 0.25, 2);
     for (const [side, channels] of this.sides.entries()) {
       const imageSide = (options.mirror ? side === 0 : side === 1) ? "L" : "R";
-      for (const [i, c] of channels.entries()) {
+      for (const [i2, c] of channels.entries()) {
         const visible = !!options.bodyTracking && !!options.armsTracking && c.neutral !== null && now - c.seen <= 500;
         active ||= visible;
         c.weight += ((visible ? 1 : 0) - c.weight) * fade;
         if (!visible && c.weight < 5e-3) c.weight = 0;
         if (visible) {
-          const target = i === 0 ? clamp6(angleDelta(c.value, c.neutral) * (side === 0 ? 1 : -1) * gain / 45, -1, 1) : clamp6((c.value - c.neutral) * gain / 150, 0, 0.75);
+          const target = i2 === 0 ? clamp6(angleDelta(c.value, c.neutral) * (side === 0 ? 1 : -1) * gain / 45, -1, 1) : clamp6((c.value - c.neutral) * gain / 150, 0, 0.75);
           c.param += (target - c.param) * smooth4;
         }
         if (c.weight > 0) {
-          const key = `${i === 0 ? "armSwing" : "elbowBend"}${imageSide}`;
+          const key = `${i2 === 0 ? "armSwing" : "elbowBend"}${imageSide}`;
           params[key] = c.param;
           weights[key] = c.weight;
         }
@@ -4767,7 +7162,7 @@ var ArmPose = class {
 };
 
 // src/live/tracking.ts
-var clamp7 = (value, min = 0, max = 1) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
+var clamp7 = (value, min = 0, max2 = 1) => Math.max(min, Math.min(max2, Number.isFinite(value) ? value : min));
 var faceNeutral = {
   angleX: 0,
   angleY: 0,
@@ -4791,7 +7186,7 @@ function readFace(result) {
   for (const offset of [0, 4, 8]) {
     const length = Math.hypot(m[offset], m[offset + 1], m[offset + 2]);
     if (length < 1e-6) return null;
-    for (let i = 0; i < 3; i++) m[offset + i] /= length;
+    for (let i2 = 0; i2 < 3; i2++) m[offset + i2] /= length;
   }
   const degrees = 180 / Math.PI;
   return {
@@ -4808,7 +7203,7 @@ function mapFace(face, neutral, options) {
   const d = (key) => s(key) - n(key);
   const mean = (a, b) => (d(a) + d(b)) / 2;
   const mirror = options.mirror ? -1 : 1, gain = clamp7(options.sensitivity, 0.25, 2);
-  const x = clamp7(angleDelta2(face.yaw, neutral?.yaw ?? 0) * gain * mirror, -30, 30);
+  const x2 = clamp7(angleDelta2(face.yaw, neutral?.yaw ?? 0) * gain * mirror, -30, 30);
   const y = clamp7(-angleDelta2(face.pitch, neutral?.pitch ?? 0) * gain, -30, 30);
   const z = clamp7(angleDelta2(face.roll, neutral?.roll ?? 0) * gain * mirror, -30, 30);
   const open = (side) => {
@@ -4817,10 +7212,10 @@ function mapFace(face, neutral, options) {
   };
   const smile = clamp7((mean("mouthSmileLeft", "mouthSmileRight") + mean("cheekSquintLeft", "cheekSquintRight")) * 0.3);
   return {
-    angleX: x,
+    angleX: x2,
     angleY: y,
     angleZ: z,
-    bodyAngleX: x * 0.2,
+    bodyAngleX: x2 * 0.2,
     bodyAngleZ: z * 0.2,
     eyeLOpen: open(options.mirror ? "Right" : "Left"),
     eyeROpen: open(options.mirror ? "Left" : "Right"),
@@ -5168,15 +7563,15 @@ var MicrophoneCapture = class {
 };
 
 // work/lite/app.js
-var $ = (s) => document.querySelector(s);
-var stage = $("#stage");
-var cam = $("#cam");
-var mic = $("#mic");
-var cal = $("#cal");
-var help = $("#help");
-var status = $("#status");
-var meter = $("#meter b");
-var fps = $("#fps");
+var $2 = (s) => document.querySelector(s);
+var stage2 = $2("#stage");
+var cam = $2("#cam");
+var mic = $2("#mic");
+var cal = $2("#cal");
+var help = $2("#help");
+var status = $2("#status");
+var meter = $2("#meter b");
+var fps = $2("#fps");
 var output = location.search === "?obs";
 var pose = new FacePose();
 var pressed = (b, v) => b.setAttribute("aria-pressed", !!v);
@@ -5194,7 +7589,7 @@ function connect() {
       lastPacket = performance.now();
     } else {
       count = Number(e.data);
-      $("#relay").textContent = count ? "\u5DF2\u8FDE\u63A5\u8F93\u51FA\u7A97\u53E3 \xD7 " + count : "\u672C\u5730\u9884\u89C8";
+      $2("#relay").textContent = count ? "\u5DF2\u8FDE\u63A5\u8F93\u51FA\u7A97\u53E3 \xD7 " + count : "\u672C\u5730\u9884\u89C8";
     }
   };
   ws.onclose = () => {
@@ -5215,19 +7610,19 @@ function note(msg, duration = 4e3) {
   help.textContent = msg;
   noticeUntil = performance.now() + duration;
 }
-function qualityAt(i) {
-  quality = i;
-  globalThis.cap = [720, 1080, 0][i];
-  $("#spec").textContent = "\u8C03\u6574\u4E2D";
-  Array.from($("#quality").children).forEach((b, j) => pressed(b, i === j));
+function qualityAt(i2) {
+  quality = i2;
+  globalThis.cap = [720, 1080, 0][i2];
+  $2("#spec").textContent = "\u8C03\u6574\u4E2D";
+  Array.from($2("#quality").children).forEach((b, j) => pressed(b, i2 === j));
 }
-Array.from($("#quality").children).forEach((b, i) => b.onclick = () => qualityAt(i));
+Array.from($2("#quality").children).forEach((b, i2) => b.onclick = () => qualityAt(i2));
 qualityAt(2);
 function setRate(target) {
   limit = target;
-  Array.from($("#rate").children).forEach((b, i) => pressed(b, limit === 30 * (i + 1)));
+  Array.from($2("#rate").children).forEach((b, i2) => pressed(b, limit === 30 * (i2 + 1)));
 }
-Array.from($("#rate").children).forEach((b, i) => b.onclick = () => setRate(30 * (i + 1)));
+Array.from($2("#rate").children).forEach((b, i2) => b.onclick = () => setRate(30 * (i2 + 1)));
 setRate(60);
 for (const [name, color] of Object.entries({ "\u96FE\u84DD": "#dce8fb", "\u8584\u8377": "#d7eddb", "\u767D\u8272": "#fff", "\u6DF1\u7070": "#282c33", "\u7EFF\u5E55": "#00ff00", "\u900F\u660E": "transparent" })) {
   const b = document.createElement("button");
@@ -5235,22 +7630,23 @@ for (const [name, color] of Object.entries({ "\u96FE\u84DD": "#dce8fb", "\u8584\
   b.title = name;
   b.style.background = color;
   if (name === "\u900F\u660E") b.className = "check";
-  $("#colors").append(b);
+  $2("#colors").append(b);
   b.onclick = () => {
-    for (const btn of $("#colors").children) pressed(btn, btn === b);
-    stage.style.background = color;
-    stage.classList.toggle("check", name === "\u900F\u660E" && !output);
-    $("#label").textContent = name;
+    for (const btn of $2("#colors").children) pressed(btn, btn === b);
+    stage2.style.background = color;
+    stage2.classList.toggle("check", name === "\u900F\u660E" && !output);
+    $2("#label").textContent = name;
   };
   if (name === "\u96FE\u84DD" && !output) b.click();
 }
-$("#full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen();
+$2("#full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : stage2.requestFullscreen();
 onkeydown = (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || output) return;
-  if (e.code === "KeyF") $("#full").click();
+  if (e.target.matches("input,select,textarea") || e.repeat || e.ctrlKey || e.metaKey || output) return;
+  if ($2("#scene").getAttribute("aria-pressed") === "true") return;
+  if (e.code === "KeyF") $2("#full").click();
   if (e.code === "KeyC") cal.click();
 };
-$("#obs").onclick = async () => {
+$2("#obs").onclick = async () => {
   const link = location.origin + "/?obs";
   try {
     await navigator.clipboard.writeText(link);
@@ -5262,7 +7658,7 @@ $("#obs").onclick = async () => {
 async function devices() {
   const list = await navigator.mediaDevices?.enumerateDevices().catch(() => []) || [];
   for (const [sel, kind] of [["#device", "videoinput"], ["#audio", "audioinput"]]) {
-    const el = $(sel), v = el.value;
+    const el = $2(sel), v = el.value;
     el.length = 1;
     for (const d of list) if (d.kind === kind && d.deviceId && d.deviceId !== "default") el.add(new Option(d.label || "\u8BBE\u5907 " + el.length, d.deviceId));
     el.value = v;
@@ -5270,7 +7666,7 @@ async function devices() {
   }
 }
 var problems = { cameraBlocked: "\u6D4F\u89C8\u5668\u6CA1\u6709\u6444\u50CF\u5934\u6743\u9650\uFF0C\u8BF7\u5141\u8BB8\u540E\u91CD\u8BD5\u3002", cameraUnavailable: "\u6444\u50CF\u5934\u65E0\u6CD5\u542F\u52A8\uFF0C\u8BF7\u68C0\u67E5\u8BBE\u5907\u6216\u5207\u6362\u6444\u50CF\u5934\u3002", modelError: "\u9762\u6355\u52A0\u8F7D\u5931\u8D25\uFF0C\u8BF7\u7528 Chrome \u91CD\u65B0\u6253\u5F00\u3002", micBlocked: "\u6D4F\u89C8\u5668\u6CA1\u6709\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u8BF7\u5141\u8BB8\u540E\u91CD\u8BD5\u3002", micUnavailable: "\u9EA6\u514B\u98CE\u672A\u8FDE\u63A5\u6216\u65E0\u6CD5\u4F7F\u7528\uFF0C\u8BF7\u68C0\u67E5\u8F93\u5165\u8BBE\u5907\u3002" };
-var camera = new CameraCapture($("video"), (r, now) => {
+var camera = new CameraCapture($2("video"), (r, now) => {
   pose.update(r, now);
   analyses++;
 }, (s) => {
@@ -5285,7 +7681,7 @@ var camera = new CameraCapture($("video"), (r, now) => {
 }, "/worker.js");
 var voice = new MicrophoneCapture((s) => {
   micState = s;
-  $("#gainrow").hidden = s !== "micOn";
+  $2("#gainrow").hidden = s !== "micOn";
   pressed(mic, s === "micStarting" || s === "micOn");
   if (s === "micOn") devices();
   if (problems[s]) note(problems[s], 9e3);
@@ -5293,17 +7689,17 @@ var voice = new MicrophoneCapture((s) => {
 cam.onclick = () => {
   noticeUntil = 0;
   if (["starting", "running"].includes(camState)) camera.stop();
-  else camera.start($("#device").value);
+  else camera.start($2("#device").value);
 };
 mic.onclick = () => {
   noticeUntil = 0;
   if (["micStarting", "micOn"].includes(micState)) voice.stop();
-  else voice.start($("#audio").value);
+  else voice.start($2("#audio").value);
 };
-$("#device").onchange = (e) => {
+$2("#device").onchange = (e) => {
   if (camState === "running") camera.start(e.target.value);
 };
-$("#audio").onchange = (e) => {
+$2("#audio").onchange = (e) => {
   if (micState === "micOn") voice.start(e.target.value);
 };
 cal.onclick = () => {
@@ -5320,6 +7716,8 @@ var next = 0;
 var statsAt = 0;
 var prevStatus = "";
 var lastUI = 0;
+var ui = studio(output, camera, (v) => av = v);
+var pad = keyboardScene(output, ui);
 function update(now, paint = true) {
   if (!av || now < next - 1) return;
   const dt = Math.min(0.08, Math.max(1e-3, (now - last) / 1e3));
@@ -5328,6 +7726,7 @@ function update(now, paint = true) {
   next = next && now - next < interval ? next + interval : now + interval;
   if (output) {
     if (remote && now - lastPacket < 750) {
+      ui.receive(remote);
       if (quality !== remote.q) qualityAt(remote.q);
       if (remote.rate && limit !== remote.rate) setRate(remote.rate);
       av.setAutoIdle(false);
@@ -5339,17 +7738,20 @@ function update(now, paint = true) {
       av.setAutoMotion(true);
     }
   } else {
-    const r = pose.sample(now, dt, { mirror: true, sensitivity: 1.16, smoothing: 0.22 });
-    const usingMic = micState === "micOn", v = usingMic ? voice.sample(+$("#gain").value, now, true) : null;
-    av.setAutoIdle(!r.tracking);
-    av.setAutoMotion(!r.tracking && !usingMic);
+    const r = pose.sample(now, dt, ui.options);
+    const custom = ui.preview();
+    const usingMic = !custom && micState === "micOn" && !ui.testing, v = usingMic ? voice.sample(+$2("#gain").value, now, ui.vowels) : null;
+    av.setAutoIdle(ui.auto && !r.tracking && !ui.editing);
+    av.setAutoMotion(ui.auto && !r.tracking && !usingMic && !ui.editing);
     if (usingMic) r.params.mouthOpen = 0;
-    av.setParameters(r.params, r.weight);
+    if (custom) av.setParameters(custom, 1);
+    else av.setParameters(r.params, ui.manual || ui.editing ? 0 : r.weight, r.parameterWeights);
     av.setSpeaking(!!v?.speaking);
     av.setVoiceLevel(v?.level || 0);
     if (v?.vowel) av.setVoiceVowel(v.vowel, v.confidence);
     else if (!usingMic) av.setVoiceVowel(null);
     if (now - lastUI > 75) {
+      $2("#vowel").textContent = ui.vowels && v?.vowel ? "\u5143\u97F3 " + v.vowel.toUpperCase() : "";
       lastUI = now;
       meter.style.transform = "scaleX(" + Math.min(1, (v?.level || 0) * 2.4) + ")";
       const tracking = r.tracking, live = tracking || usingMic;
@@ -5363,13 +7765,15 @@ function update(now, paint = true) {
       if (now > noticeUntil && help.textContent !== tip) help.textContent = tip;
     }
   }
+  const game = pad.tick(now, dt, output && now - lastPacket < 750 ? remote?.game : null);
   if (paint) {
     av.advance(dt, 1 / dt);
     frameCount++;
-    const c = $("canvas"), res = c.width + " \xD7 " + c.height;
-    if ($("#spec").textContent !== res) $("#spec").textContent = res;
+    pad.paint(now);
+    const c = $2("canvas"), res = c.width + " \xD7 " + c.height;
+    if ($2("#spec").textContent !== res) $2("#spec").textContent = res;
   } else av.advanceParameters(dt);
-  if (!output && count && ws.readyState === 1 && ws.bufferedAmount < 12e3) ws.send(JSON.stringify({ q: quality, rate: limit, p: av.getParameters() }));
+  if (!output && count && ws.readyState === 1 && ws.bufferedAmount < 12e3) ws.send(JSON.stringify({ game, q: quality, rate: limit, p: av.getParameters(), ...ui.packet() }));
   if (now - statsAt >= 1e3) {
     const d = 1e3 / (now - statsAt);
     fps.textContent = Math.round(frameCount * d) + " FPS" + (camState === "running" ? "  \xB7  \u9762\u6355 " + Math.round(analyses * d) + " \u5E27/\u79D2" : "");
@@ -5383,18 +7787,13 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 async function init() {
-  const rig = await (await fetch("/rig.json")).json();
-  rig.mesh.baseCell = 16;
-  rig.mesh.fine.cell = 8;
-  rig.mesh.eyeCell = 3;
-  rig.strands = rig.strands.filter((_, i) => ![0, 4, 7].includes(i));
-  av = await createMeshAvatar($("canvas"), { rig, assetsBase: "/built/", manual: true, fit: "contain", preserveMouthForm: false });
+  await ui.start();
   cam.disabled = mic.disabled = false;
   statsAt = performance.now();
   requestAnimationFrame(frame);
   if (!output) {
-    const timer = new Worker("/clock.js");
-    timer.onmessage = () => {
+    const timer2 = new Worker("/clock.js");
+    timer2.onmessage = () => {
       if (count && (document.hidden || performance.now() - last > 75)) update(performance.now(), false);
     };
   }
@@ -5413,4 +7812,4 @@ init().catch((e) => {
   status.textContent = "\u52A0\u8F7D\u5931\u8D25";
   note("\u8BF7\u7528\u652F\u6301 WebGL 2 \u7684 Chrome \u6253\u5F00\uFF0C\u68C0\u67E5\u786C\u4EF6\u52A0\u901F\u662F\u5426\u5F00\u542F\u3002", Infinity);
 });
-$("#gain").oninput = (e) => $("output").textContent = Number(e.target.value).toFixed(2) + "\xD7";
+$2("#gain").oninput = (e) => $2("output").textContent = Number(e.target.value).toFixed(2) + "\xD7";

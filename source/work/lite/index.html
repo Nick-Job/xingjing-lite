@@ -1,19 +1,68 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星镜 · 轻量版</title><!-- XINGJING-LITE --><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星镜 · 工作室</title><!-- XINGJING-STUDIO --><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
 <body><main>
-<header><div class="logo"><svg width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#183c35"/><path fill="#c4f691" d="M19 4Q20 19 35 20Q20 21 19 36Q18 21 3 20Q18 19 19 4"/><circle cx="30" cy="9" r="3" fill="#fff"/></svg>星镜<small>LITE</small></div><span class="privacy">仅在本机处理音视频</span></header>
-<section><div id="stage"><canvas></canvas><div id="status" role="status">角色加载中</div><button id="full" title="全屏预览 (F)" aria-label="全屏预览"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button><span id="fps"></span></div>
-<aside>
-<h2>实时驱动</h2>
+<header><div class="logo"><svg width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#183c35"/><path fill="#c4f691" d="M19 4Q20 19 35 20Q20 21 19 36Q18 21 3 20Q18 19 19 4"/><circle cx="30" cy="9" r="3" fill="#fff"/></svg>星镜<small>STUDIO</small></div><span class="privacy">仅在本机处理音视频</span></header>
+<section><div id="stage"><canvas></canvas><svg id="handles" hidden></svg><div id="toast" role="status" hidden></div><video hidden muted playsinline></video><div id="status" role="status">角色加载中</div><button id="full" title="全屏预览 (F)" aria-label="全屏预览"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg></button><span id="fps"></span></div>
+<aside><nav aria-label="控制面板"><button aria-pressed="true">直播</button><button>表演</button><button>灯光</button><button>角色</button></nav><div class="panel" id="live">
+
 <button class="toggle" id="cam" disabled aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></svg>摄像头面捕<i></i></button>
 <div class="pair"><select id="device" aria-label="摄像头"><option value="">默认摄像头</option></select><button id="cal" disabled>校准</button></div>
 <button class="toggle" id="mic" disabled aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3M8 22h8"/></svg>麦克风口型<i></i></button>
 <div class="pair"><select id="audio" aria-label="麦克风"><option value="">默认麦克风</option></select><div id="meter" title="麦克风音量"><b></b></div></div>
 <label id="gainrow" hidden>麦克风增益 <input id="gain" type="range" min="0.4" max="4" step="0.05" value="1.45"><output>1.45×</output></label><p id="help" role="status">可单独开启麦克风说话，也可以同时使用摄像头捕捉表情。</p>
+<hr><button class="toggle" id="scene" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>键鼠展示 <small>Mac · 63 键</small><i></i></button>
+<div id="padOptions" hidden><div class="line"><small>当前网页 · 按键可见</small><button id="floatKey" class="mini" aria-pressed="true">悬浮键帽</button></div></div>
 <hr><div class="line"><strong>画质</strong><small id="spec">原生 · 60 FPS</small></div>
 <div id="quality"><button>720p</button><button>1080p</button><button>原生</button></div>
 <div class="line"><strong>目标帧率</strong><div id="rate"><button>30 FPS</button><button>60 FPS</button></div></div>
 <div class="line"><strong>背景</strong><small id="label"></small></div><div id="colors"></div>
-<hr><button id="obs">复制 OBS 透明画面链接</button>
+<hr><button id="obs">复制 OBS 透明画面链接</button><a id="monitor" href="/?obs" target="_blank" rel="noopener">预览透明输出 ↗</a>
+</div>
+<div class="panel" id="act" hidden>
+<div class="line"><h2>表情</h2><small>数字键 1 – 8</small></div><div id="faces" class="grid"></div>
+<details id="custom"><summary>新建表情</summary>
+<div id="poseControls"></div><div class="pair"><input id="exprName" maxlength="20" aria-label="表情名称" placeholder="给表情起名"><button id="addExpr">保存表情</button></div>
+<p>展开时预览自定义表情。保存后自动加入本地角色副本。</p></details>
+<hr><div class="line"><h2>动作</h2><button id="auto" class="mini" aria-pressed="true">自动待机</button></div>
+<div class="grid" id="moves"></div>
+<details><summary>更多动作</summary><div class="grid" id="extra"></div></details>
+<hr><div class="line"><h2>追踪设置</h2><button id="mirror" class="mini" aria-pressed="true">镜像</button></div>
+<div id="track"></div>
+<button class="toggle" id="body" aria-pressed="false">身体追踪 <small>实验性</small><i></i></button>
+<p id="support"></p>
+<button class="toggle" id="preview" aria-pressed="false">显示摄像头预览<i></i></button>
+</div>
+<div class="panel" id="light" hidden>
+<button class="toggle" id="lamp" aria-pressed="false">角色光照<i></i></button>
+<div class="line"><small>拖动光源调整方向</small><input type="color" id="hue" aria-label="光源颜色" value="#ffffff"></div>
+<div id="pad"><span></span></div>
+<div class="line"><label>阴影风格</label><select id="mode"><option value="soft">柔和</option><option value="cel">赛璐璐</option></select></div>
+<div id="lights"></div>
+<button class="toggle" id="shadow" aria-pressed="false">投影<i></i></button>
+<details><summary>环境光与细节</summary><div class="line"><label for="ambientColor">环境光颜色</label><input type="color" id="ambientColor"></div><div id="fine"></div></details>
+<hr><div class="line"><strong>我的预设</strong><small>Shift + 1 – 8</small></div>
+<div id="slots" class="grid"></div><div class="pair"><button id="saveLight">保存到 1</button><button id="resetLight">重置灯光</button></div>
+</div>
+<div class="panel" id="model" hidden>
+<h2>角色库</h2>
+<select id="models" aria-label="当前角色"></select>
+<input type="file" hidden id="file" accept=".mavatar">
+<div class="pair"><button id="import">导入角色</button><button id="export">导出副本</button></div>
+<p>导入 .mavatar 文件后保存在本机。导出副本包含角色绑定和口型设置。</p>
+<div id="layers"></div>
+<hr><div class="line"><h2>取景</h2><button class="mini" id="center">复位</button></div>
+<div id="framing"></div>
+<small>在左侧拖动角色，滚轮缩放。</small>
+<hr><div class="line"><h2>说话口型</h2><small id="vowel"></small></div>
+<div id="lip"></div>
+<button class="toggle" id="vowels" aria-pressed="true">识别元音<i></i></button>
+<div class="grid" id="testLip"></div>
+<hr><details id="rigBox"><summary>编辑角色绑定</summary>
+<select id="part" aria-label="绑定部位"><option value="hair">头部转轴和发束</option><option value="opening">双眼轮廓</option><option value="roi">眼部取样范围</option><option value="mouth">嘴部位置</option><option value="cheeks">腮红位置</option><option value="body">胸部与肩膀</option></select>
+<p id="guide"></p><button id="rebuild">重建眼部图层</button>
+<div id="rigControls"></div>
+<div class="pair"><button id="undo">撤销</button><button id="resetRig">恢复原始绑定</button></div>
+</details>
+</div>
 </aside></section>
-<footer><span>F　全屏　　 C　校准　　 Esc　退出全屏</span><span id="relay">本地预览</span></footer>
-</main><video hidden muted playsinline></video><script type="module" src="/app.js"></script></body></html>
+<footer><span>1–8　表情　　 F　全屏　　 C　校准　　 Esc　退出全屏</span><span id="relay">本地预览</span></footer>
+</main><script type="module" src="/app.js"></script></body></html>
