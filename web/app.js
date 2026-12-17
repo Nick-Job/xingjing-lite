@@ -16,9 +16,9 @@ row(2, 0, "CapsLock:\u21EA:1.75 A S D F G H J K L Semicolon:; Quote:\u02BC Enter
 row(3, 0, "ShiftLeft:\u21E7:2.25 Z X C V B N M Comma:, Period:. Slash:/ ShiftRight:\u21E7:1.75 ArrowUp:\u2191");
 row(4, 0, "ControlLeft:\u2303:1.25 AltLeft:\u2325:1.25 MetaLeft:\u2318:1.5 Space:Space:5.5 MetaRight:\u2318:1.5 AltRight:\u2325 ArrowLeft:\u2190 ArrowDown:\u2193 ArrowRight:\u2192");
 var byCode = new Map(keys.map((key, i2) => [key.code, i2]));
-var mint = "#a3e7c7";
-var ink = "#183c35";
-var cream = "#fffdf4";
+var mist = "#b4c6e5";
+var ink = "#35405c";
+var white = "#fffdf8";
 function round(c, x2, y, w, h, r, fill) {
   c.fillStyle = fill;
   c.beginPath();
@@ -62,14 +62,14 @@ function cap(c, key, down) {
   const { x: x2, y, w } = center(key);
   const accent = key.code === "Escape" || key.code === "Enter";
   const modifier = key.code.startsWith("Meta") || key.code.startsWith("Alt");
-  const fill = down ? "#cbfa89" : accent ? "#286353" : modifier ? mint : key.width > 1 || key.code.startsWith("Arrow") ? "#deeee6" : cream;
+  const fill = down ? "#ffd384" : accent ? "#f3b19b" : modifier ? mist : key.width > 1 || key.code.startsWith("Arrow") ? "#e0e5ed" : white;
   c.save();
   place(c, x2, y);
-  round(c, -w / 2, -19, w, 39, 7, down ? ink : "#9fb9af");
+  round(c, -w / 2, -19, w, 39, 7, down ? ink : "#99a4b6");
   round(c, -w / 2, -19, w, 36, 7, fill);
   c.rotate(Math.PI);
   c.scale(1, 1.33);
-  c.fillStyle = accent && !down ? cream : "#23453d";
+  c.fillStyle = "#30384b";
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.font = "600 " + (key.label.length > 2 ? 14 : 18) + "px -apple-system, system-ui, sans-serif";
@@ -78,10 +78,10 @@ function cap(c, key, down) {
 }
 function base(c) {
   const w = 15 * pitch + 30, h = 5 * rowPitch + 28, l = cx - w / 2, t = cy - h / 2;
-  surface(c, l, t, w, h, 22, "#31554d", 7);
-  surface(c, l, t, w, h, 22, "#31554d");
-  surface(c, l + 2, t + 3, w - 4, h - 6, 20, "#eef6ee");
-  surface(c, l + 9, t + 11, w - 18, h - 22, 15, "#b6cdc4");
+  surface(c, l, t, w, h, 22, "#56647d", 7);
+  surface(c, l, t, w, h, 22, "#56647d");
+  surface(c, l + 2, t + 3, w - 4, h - 6, 20, "#f4f4f1");
+  surface(c, l + 9, t + 11, w - 18, h - 22, 15, "#b3bdcc");
   for (const key of keys) cap(c, key, false);
 }
 var shell = new Path2D("M0 -98 C-39 -98 -55 -73 -54 -39 C-53 -17 -49 1 -50 20 L-52 68 Q-53 88 -34 92 Q0 99 34 92 Q53 88 52 68 L50 20 C49 1 53 -17 54 -39 C55 -73 39 -98 0 -98Z");
@@ -94,44 +94,44 @@ function mouse(c, x2, y, b) {
   c.scale(pos.k, pos.k * 0.82);
   c.save();
   c.translate(0, 5);
-  c.fillStyle = "#31554d";
+  c.fillStyle = "#56647d";
   c.fill(shell);
   c.restore();
-  c.fillStyle = "#b6d7c8";
+  c.fillStyle = "#d5dbe4";
   c.fill(shell);
   c.lineWidth = 1.6;
-  c.strokeStyle = "#31554d";
+  c.strokeStyle = "#56647d";
   c.stroke(shell);
   c.save();
   c.scale(0.94, 0.98);
-  c.fillStyle = cream;
+  c.fillStyle = white;
   c.fill(shell);
   c.restore();
   for (const side of [1, -1]) {
     c.save();
     c.scale(side, 1);
-    c.fillStyle = b & (side === 1 ? 1 : 2) ? "#68e3b0" : "#d5f3e6";
+    c.fillStyle = b & (side === 1 ? 1 : 2) ? "#ffd384" : "#e0e5ed";
     c.fill(buttonFace);
-    c.strokeStyle = "#6c9988";
+    c.strokeStyle = "#8994a7";
     c.stroke(buttonFace);
     c.restore();
   }
   for (const h of [-20, 6]) {
-    round(c, 48, h, 5, 22, 2, "#31554d");
-    round(c, 49, h + 1, 3, 18, 1, "#a3e7c7");
+    round(c, 48, h, 5, 22, 2, "#56647d");
+    round(c, 49, h + 1, 3, 18, 1, "#b4c6e5");
   }
-  round(c, -11, 15, 22, 51, 10, "#183c35");
-  round(c, -7.5, 19, 15, 41, 7, b & 4 ? mint : "#397663");
-  for (let i2 = 24; i2 < 59; i2 += 5) round(c, -6, i2, 12, 2, 1, "#275849");
+  round(c, -11, 15, 22, 51, 10, "#35405c");
+  round(c, -7.5, 19, 15, 41, 7, b & 4 ? mist : "#faf8f2");
+  for (let i2 = 24; i2 < 59; i2 += 5) round(c, -6, i2, 12, 2, 1, "#adb7cb");
   c.save();
   c.translate(0, -53);
   c.rotate(Math.PI);
-  c.strokeStyle = "#286353";
+  c.strokeStyle = "#536892";
   c.lineWidth = 6;
   c.beginPath();
   c.arc(0, 0, 13, 0, Math.PI * 1.5);
   c.stroke();
-  c.fillStyle = "#286353";
+  c.fillStyle = "#536892";
   c.fillRect(0, -3, 16, 6);
   c.restore();
   c.restore();
@@ -148,8 +148,8 @@ function bubble(c, key, progress, opacity, places) {
   c.translate(x2, y + 32 * (1 - progress));
   c.scale(progress, progress);
   round(c, -w / 2, -34, w, 73, 15, ink);
-  round(c, -w / 2 + 4, -30, w - 8, 64, 12, mint);
-  round(c, -w / 2 + 4, -30, w - 8, 58, 12, cream);
+  round(c, -w / 2 + 4, -30, w - 8, 64, 12, mist);
+  round(c, -w / 2 + 4, -30, w - 8, 58, 12, white);
   c.fillStyle = ink;
   c.textBaseline = "middle";
   c.textAlign = "center";
