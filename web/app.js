@@ -163,6 +163,7 @@ function keyboardScene(output2, ui2) {
   layer.style.pointerEvents = "none";
   layer.hidden = true;
   $3("canvas").after(layer);
+  let explicitlyHidden = false;
   let enabled = false, show = true, buttons = 0, x2 = 0, y = 0, click = 0, until = 0, previous = "", state;
   const held = /* @__PURE__ */ new Map(), touches = /* @__PURE__ */ new Map(), animation = /* @__PURE__ */ new Map();
   function reset() {
@@ -174,6 +175,7 @@ function keyboardScene(output2, ui2) {
     previous = "";
   }
   function choose(value) {
+    explicitlyHidden = !value;
     enabled = value;
     reset();
     $3("#stage").classList.toggle("withKeys", enabled);
@@ -243,14 +245,17 @@ function keyboardScene(output2, ui2) {
       mx += (x2 - mx) * t;
       my += (y - my) * t;
       state = enabled ? { x: mx, y: my, b: buttons || (now < until ? click : 0), keys: [.../* @__PURE__ */ new Set([...held.keys(), ...touches.values()])], show } : null;
-    } else state = remote2;
+    } else {
+      if (remote2 !== void 0) explicitlyHidden = remote2 === false;
+      state = explicitlyHidden ? null : remote2 || { x: 0, y: 0, b: 0, keys: [], show: true };
+    }
     ui2.setScene(!!state);
     if (layer.hidden === !!state) {
       layer.hidden = !state;
       animation.clear();
       previous = "";
     }
-    if (!state) return null;
+    if (!state) return explicitlyHidden ? false : null;
     for (const id of state.keys) if (keys[id] && (!animation.has(id) || animation.get(id).end)) animation.set(id, { start: now });
     for (const [id, a] of animation) {
       if (!state.keys.includes(id) && !a.end) a.end = Math.max(a.start + 150, now);
@@ -6802,7 +6807,7 @@ function studio(output2, camera2, swap) {
   };
   new ResizeObserver(viewport).observe(stage);
   stage.addEventListener("wheel", (e) => {
-    if (tab !== 3 || output2) return;
+    if (document.body.classList.contains("clean") || tab !== 3 || output2) return;
     e.preventDefault();
     view.zoom = bound(view.zoom * Math.exp(-e.deltaY * 1e-3), 0.5, 2.8);
     refreshView();
@@ -6859,7 +6864,7 @@ function studio(output2, camera2, swap) {
     if (state.editing) $("#rigBox").scrollIntoView({ block: "nearest" });
   };
   stage.addEventListener("pointerdown", (e) => {
-    if (tab !== 3 || !pkg || busy || output2 || !["canvas", "svg", "circle", "polyline"].includes(e.target.localName)) return;
+    if (document.body.classList.contains("clean") || tab !== 3 || !pkg || busy || output2 || !["canvas", "svg", "circle", "polyline"].includes(e.target.localName)) return;
     const node = e.target.dataset.node;
     drag = { a: e.clientX, b: e.clientY, ...view, node, draft: node ? structuredClone(pkg.rig) : null };
     stage.setPointerCapture(e.pointerId);
@@ -7765,7 +7770,7 @@ function update(now, paint = true) {
       if (now > noticeUntil && help.textContent !== tip) help.textContent = tip;
     }
   }
-  const game = pad.tick(now, dt, output && now - lastPacket < 750 ? remote?.game : null);
+  const game = pad.tick(now, dt, output && now - lastPacket < 750 ? remote?.game : void 0);
   if (paint) {
     av.advance(dt, 1 / dt);
     frameCount++;
@@ -7813,3 +7818,26 @@ init().catch((e) => {
   note("\u8BF7\u7528\u652F\u6301 WebGL 2 \u7684 Chrome \u6253\u5F00\uFF0C\u68C0\u67E5\u786C\u4EF6\u52A0\u901F\u662F\u5426\u5F00\u542F\u3002", Infinity);
 });
 $2("#gain").oninput = (e) => $2("output").textContent = Number(e.target.value).toFixed(2) + "\xD7";
+if (!output) {
+  let setClean = function(hide) {
+    document.body.classList.toggle("clean", hide);
+    clean.blur();
+    clean.classList.remove("reveal");
+    clean.setAttribute("aria-expanded", String(!hide));
+    clean.title = hide ? "\u663E\u793A\u8BBE\u7F6E (Esc)" : "\u9690\u85CF\u8BBE\u7F6E \xB7 Esc \u6062\u590D";
+    clean.setAttribute("aria-label", hide ? "\u663E\u793A\u8BBE\u7F6E" : "\u9690\u85CF\u8BBE\u7F6E");
+  };
+  const clean = $2("#clean");
+  let timer2;
+  clean.onclick = () => setClean(!document.body.classList.contains("clean"));
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("clean")) setClean(false);
+  });
+  addEventListener("pointermove", (e) => {
+    if (!document.body.classList.contains("clean")) return;
+    const near = e.clientX > innerWidth - 70 && e.clientY < 70;
+    clean.classList.toggle("reveal", near);
+    clearTimeout(timer2);
+    if (near) timer2 = setTimeout(() => clean.classList.remove("reveal"), 1400);
+  });
+}

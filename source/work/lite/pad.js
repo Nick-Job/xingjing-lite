@@ -118,11 +118,12 @@ export function keyboardScene(output,ui){
  const $=s=>document.querySelector(s),toggle=$('#scene'),floating=$('#floatKey')
  const layer=document.createElement('canvas'),cache=document.createElement('canvas'),c=layer.getContext('2d')
  layer.style.pointerEvents='none';layer.hidden=true;$('canvas').after(layer)
+ let explicitlyHidden=false
  let enabled=false,show=true,buttons=0,x=0,y=0,click=0,until=0,previous='',state
  const held=new Map(),touches=new Map(),animation=new Map()
  function reset(){held.clear();touches.clear();animation.clear();buttons=0;until=0;previous=''}
  function choose(value){
-  enabled=value;reset()
+  explicitlyHidden=!value;enabled=value;reset()
   $('#stage').classList.toggle('withKeys',enabled)
   toggle.setAttribute('aria-pressed',enabled);$('#padOptions').hidden=!enabled
   $('footer span').textContent=enabled?'键鼠展示中　　点击右上角全屏　　Esc　退出全屏':'1–8　表情　　 F　全屏　　 C　校准　　 Esc　退出全屏'
@@ -177,10 +178,14 @@ export function keyboardScene(output,ui){
    const t=1-Math.exp(-30*dt)
    mx+=(x-mx)*t;my+=(y-my)*t
    state=enabled?{x:mx,y:my,b:buttons||(now<until?click:0),keys:[...new Set([...held.keys(),...touches.values()])],show}:null
-  }else state=remote
+  }else{
+   // Keep the desk visible without a live controller. Never replay stale input.
+   if(remote!==undefined)explicitlyHidden=remote===false
+   state=explicitlyHidden?null:remote||{x:0,y:0,b:0,keys:[],show:true}
+  }
   ui.setScene(!!state)
   if(layer.hidden===!!state){layer.hidden=!state;animation.clear();previous=''}
-  if(!state)return null
+  if(!state)return explicitlyHidden?false:null
   for(const id of state.keys)if(keys[id]&&(!animation.has(id)||animation.get(id).end))animation.set(id,{start:now})
   for(const [id,a] of animation){
    if(!state.keys.includes(id)&&!a.end)a.end=Math.max(a.start+150,now)

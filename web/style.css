@@ -13,7 +13,7 @@ nav button[aria-pressed=true],.grid button[aria-pressed=true],.mini[aria-pressed
 .panel h2{font-size:16px}.panel .toggle,#obs,#models{width:100%}
 .panel>.toggle:first-child{margin-top:2px}
 #models{margin:13px 0;background:white;border:1px solid #dae5de}
-#monitor{display:block;color:#356251;text-align:center;text-decoration:none;font-size:12px;margin-top:10px}
+
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .grid button,.mini,.panel:not(#live) .pair button{padding:10px 4px;font-size:13px}
 .mini{padding:6px 11px}.panel:not(#live) .pair button{flex:1}
@@ -39,3 +39,11 @@ input[type=color]{width:37px;height:27px;border-radius:8px;border:1px solid #cdd
 #exprName{border:1px solid #dce3db;border-radius:9px;height:38px;min-width:0;width:60%;padding:9px;font:inherit}#exprName:focus{outline:2px solid #398365}
 #stage.withKeys #fps{top:20px;bottom:auto;right:72px}
 @media(max-width:650px){#stage.withKeys #fps{top:64px;right:14px}}
+header .privacy{margin-left:auto}
+#clean{display:grid;place-items:center;margin-left:12px;padding:8px;border-radius:10px;color:#245548;background:#e1ece1}
+body.clean{overflow:hidden}
+.clean main,.clean section,.clean header{display:contents}
+.clean aside,.clean footer,.clean header>*:not(#clean),.clean #stage>*:not(canvas){display:none!important}
+.clean #stage{position:fixed;inset:0;height:100dvh;min-height:0;border:0;border-radius:0}
+.clean #clean{position:fixed;right:12px;top:12px;z-index:20;opacity:0;transform:scaleX(-1);background:#ffffffed}
+.clean #clean.reveal,.clean #clean:focus-visible{opacity:1}

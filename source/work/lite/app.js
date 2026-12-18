@@ -86,7 +86,7 @@ function update(now,paint=true){
  const tip=tracking&&!calibrated?'正视镜头，放松表情并闭上嘴，点击「校准」。':camState==='running'&&!tracking?'请正对镜头，保持面部光线充足。':usingMic?(tracking?'摄像头捕捉表情和头部动作，麦克风控制口型。':'麦克风根据音量和元音控制口型。无需开启摄像头。'):tracking?'摄像头正在捕捉表情和嘴型。打开麦克风可用声音控制口型。':'可单独开启麦克风说话，也可以同时使用摄像头捕捉表情。'
  if(now>noticeUntil&&help.textContent!==tip)help.textContent=tip
  }}
- const game=pad.tick(now,dt,output&&now-lastPacket<750?remote?.game:null)
+ const game=pad.tick(now,dt,output&&now-lastPacket<750?remote?.game:undefined)
  if(paint){av.advance(dt,1/dt);frameCount++;pad.paint(now)
  const c=$('canvas'),res=c.width+' × '+c.height
  if($('#spec').textContent!==res)$('#spec').textContent=res
@@ -108,3 +108,27 @@ onpagehide=()=>{stopped=true;camera.stop();voice.stop();ws.close()}
 onpageshow=e=>{if(e.persisted)location.reload()}
 init().catch(e=>{console.error(e);status.textContent='加载失败';note('请用支持 WebGL 2 的 Chrome 打开，检查硬件加速是否开启。',Infinity)})
 $('#gain').oninput=e=>$('output').textContent=Number(e.target.value).toFixed(2)+'×'
+
+if(!output){
+ const clean=$('#clean')
+ let timer
+ function setClean(hide){
+  document.body.classList.toggle('clean',hide)
+  clean.blur()
+  clean.classList.remove('reveal')
+  clean.setAttribute('aria-expanded',String(!hide))
+  clean.title=hide?'显示设置 (Esc)':'隐藏设置 · Esc 恢复'
+  clean.setAttribute('aria-label',hide?'显示设置':'隐藏设置')
+ }
+ clean.onclick=()=>setClean(!document.body.classList.contains('clean'))
+ addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.body.classList.contains('clean'))setClean(false)
+ })
+ addEventListener('pointermove',e=>{
+  if(!document.body.classList.contains('clean'))return
+  const near=e.clientX>innerWidth-70&&e.clientY<70
+  clean.classList.toggle('reveal',near)
+  clearTimeout(timer)
+  if(near)timer=setTimeout(()=>clean.classList.remove('reveal'),1400)
+ })
+}

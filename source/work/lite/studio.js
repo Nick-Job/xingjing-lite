@@ -218,7 +218,7 @@ export function studio(output,camera,swap){
  for(const [key,label,min,max] of [['zoom','缩放',.5,2.8],['x','水平位置',-.75,.75],['y','垂直位置',-.75,.75]])syncView.push(slide('#framing',label,view,key,min,max,.01,viewport))
  $('#center').onclick=()=>{Object.assign(view,{x:0,y:0,zoom:1});refreshView()}
  new ResizeObserver(viewport).observe(stage)
- stage.addEventListener('wheel',e=>{if(tab!==3||output)return;e.preventDefault();view.zoom=bound(view.zoom*Math.exp(-e.deltaY*.001),.5,2.8);refreshView()},{passive:false})
+ stage.addEventListener('wheel',e=>{if(document.body.classList.contains("clean")||tab!==3||output)return;e.preventDefault();view.zoom=bound(view.zoom*Math.exp(-e.deltaY*.001),.5,2.8);refreshView()},{passive:false})
  function handles(){
   const show=state.editing&&pkg&&transform;svg.toggleAttribute('hidden',!show);svg.replaceChildren()
   if(!show)return
@@ -241,7 +241,7 @@ export function studio(output,camera,swap){
  }
  $('#rigBox').ontoggle=()=>{guide();if(state.editing)$('#rigBox').scrollIntoView({block:'nearest'})}
  stage.addEventListener('pointerdown',e=>{
-  if(tab!==3||!pkg||busy||output||!['canvas','svg','circle','polyline'].includes(e.target.localName))return
+  if(document.body.classList.contains("clean")||tab!==3||!pkg||busy||output||!['canvas','svg','circle','polyline'].includes(e.target.localName))return
   const node=e.target.dataset.node
   drag={a:e.clientX,b:e.clientY,...view,node,draft:node?structuredClone(pkg.rig):null}
   stage.setPointerCapture(e.pointerId)
