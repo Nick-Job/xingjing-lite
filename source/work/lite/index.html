@@ -10,7 +10,7 @@
 <div class="pair"><select id="audio" aria-label="麦克风"><option value="">默认麦克风</option></select><div id="meter" title="麦克风音量"><b></b></div></div>
 <label id="gainrow" hidden>麦克风增益 <input id="gain" type="range" min="0.4" max="4" step="0.05" value="1.45"><output>1.45×</output></label><p id="help" role="status">可单独开启麦克风说话，也可以同时使用摄像头捕捉表情。</p>
 <hr><button class="toggle" id="scene" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>键鼠展示 <small>Mac · 63 键</small><i></i></button>
-<div id="padOptions" hidden><div class="line"><small>当前网页 · 按键可见</small><button id="floatKey" class="mini" aria-pressed="true">悬浮键帽</button></div></div>
+<div id="padOptions" hidden><div class="line"><small>当前网页 · 按键可见</small><button id="floatKey" class="mini" aria-pressed="true">悬浮键帽</button></div><button class="toggle" id="typing" aria-pressed="false">跨应用打字提示 <small>Mac</small><i></i></button><small id="typingInfo" role="status">其他窗口打字时浮起 •••，不读取具体键位。</small></div>
 <hr><div class="line"><strong>画质</strong><small id="spec">原生 · 60 FPS</small></div>
 <div id="quality"><button>720p</button><button>1080p</button><button>原生</button></div>
 <div class="line"><strong>目标帧率</strong><div id="rate"><button>30 FPS</button><button>60 FPS</button></div></div>

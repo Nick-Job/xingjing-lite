@@ -1,6 +1,7 @@
 const es=require('esbuild'),fs=require('fs'),path=require('path'),D='../',dir='work/lite/'
 const runtime=path.resolve('packages/runtime/src/index.ts')
 ;(async()=>{
+if(process.platform==='darwin')require('child_process').execFileSync('clang',['-arch','arm64','-arch','x86_64','-O2',dir+'typing.c','-framework','CoreGraphics','-o',D+'typing-mac'])
 for(let f of ['index.html','style.css','worker.js','clock.js'])fs.copyFileSync(dir+f,D+'web/'+f)
 fs.copyFileSync('node_modules/ws/LICENSE',D+'ws-LICENSE')
 await es.build({entryPoints:[dir+'server.cjs'],outfile:D+'server.cjs',platform:'node',bundle:true,external:['bufferutil','utf-8-validate']})

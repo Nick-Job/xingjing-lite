@@ -6298,9 +6298,13 @@ function decode(url) {
 var ws = new WebSocketServer({ server, maxPayload: 12e3, verifyClient: (i2) => i2.origin === "http://" + host && i2.req.headers.host === host });
 function report() {
   const n = [...ws.clients].filter((c) => c.out).length;
-  for (const c of ws.clients) if (!c.out) c.send(String(n));
+  for (const c of ws.clients) if (!c.out && !c.typing) c.send(String(n));
 }
 ws.on("connection", (c, req) => {
+  if (req.url === "/typing") {
+    c.typing = true;
+    return activity(c);
+  }
   c.out = req.url === "/view";
   report();
   c.on("close", report);
@@ -6311,3 +6315,12 @@ ws.on("connection", (c, req) => {
   });
 });
 server.listen(port, "127.0.0.1", () => console.log("\u661F\u955C\u5DE5\u4F5C\u5BA4 http://" + host));
+function activity(c) {
+  const child = require("child_process").spawn(path.join(__dirname, "typing-mac"), [], { stdio: ["ignore", "pipe", "ignore"] });
+  c.once("close", () => child.kill());
+  child.on("error", () => c.close());
+  child.on("exit", () => c.close());
+  require("readline").createInterface({ input: child.stdout }).on("line", (line2) => {
+    if (c.readyState === 1 && !c.bufferedAmount && (line2 === "ready" || line2 === "pulse")) c.send(line2);
+  });
+}

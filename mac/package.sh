@@ -1,0 +1,22 @@
+#!/bin/bash
+set -e
+cd "$(dirname "$0")"
+root=$(cd .. && pwd)
+app="${1:-/Applications/星镜.app}"
+resources="$app/Contents/Resources/app"
+if [ ! -f "$resources/desktop.cjs" ]; then
+  echo "请先准备包含 Electron 运行时的星镜应用，再传入 .app 路径。" >&2
+  exit 1
+fi
+swiftc -O Keycaps.swift -o keycaps
+mkdir -p "$resources/web"
+cp keycaps desktop.cjs preload.cjs media.cjs visualizer.cjs "$resources/"
+cp "$root/server.cjs" "$resources/server.cjs"
+printf '\nmodule.exports=server\n' >> "$resources/server.cjs"
+cp -R "$root/web/." "$resources/web/"
+sed -i '' 's/浏览器没有摄像头权限，请允许后重试。/请在系统设置中允许星镜访问摄像头后重启。/g;s/浏览器没有麦克风权限，请允许后重试。/请在系统设置中允许星镜访问麦克风后重启。/g;s/请用 Chrome 重新打开。/请重启星镜。/g' "$resources/web/app.js"
+printf '{"name":"xingjing","productName":"星镜","version":"1.3.1","main":"desktop.cjs"}\n' > "$resources/package.json"
+plutil -replace CFBundleShortVersionString -string 1.3.1 "$app/Contents/Info.plist"
+plutil -replace CFBundleVersion -string 131 "$app/Contents/Info.plist"
+codesign --force --deep --sign - "$app"
+echo "已更新 $app"

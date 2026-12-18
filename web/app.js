@@ -163,6 +163,16 @@ function keyboardScene(output2, ui2) {
   layer.style.pointerEvents = "none";
   layer.hidden = true;
   $3("canvas").after(layer);
+  let activitySocket, pulseAt = -Infinity;
+  const typing = $3("#typing"), info = $3("#typingInfo");
+  function stopActivity() {
+    const old = activitySocket;
+    activitySocket = null;
+    old?.close();
+    pulseAt = -Infinity;
+    typing.setAttribute("aria-pressed", "false");
+    info.textContent = "\u5176\u4ED6\u7A97\u53E3\u6253\u5B57\u65F6\u6D6E\u8D77 \u2022\u2022\u2022\uFF0C\u4E0D\u8BFB\u53D6\u5177\u4F53\u952E\u4F4D\u3002";
+  }
   let explicitlyHidden = false;
   let enabled = false, show = true, buttons = 0, x2 = 0, y = 0, click = 0, until = 0, previous = "", state;
   const held = /* @__PURE__ */ new Map(), touches = /* @__PURE__ */ new Map(), animation = /* @__PURE__ */ new Map();
@@ -185,6 +195,28 @@ function keyboardScene(output2, ui2) {
     $3("#full").title = enabled ? "\u5168\u5C4F\u9884\u89C8" : "\u5168\u5C4F\u9884\u89C8 (F)";
   }
   if (!output2) {
+    typing.onclick = () => {
+      if (activitySocket) return stopActivity();
+      const ws2 = activitySocket = new WebSocket("ws://" + location.host + "/typing");
+      info.textContent = "\u6B63\u5728\u8FDE\u63A5\u672C\u673A\u2026";
+      ws2.onmessage = (e) => {
+        if (activitySocket !== ws2) return;
+        if (e.data === "ready") {
+          typing.setAttribute("aria-pressed", "true");
+          info.textContent = "\u5DF2\u5F00\u542F \xB7 \u5176\u4ED6\u7A97\u53E3\u4EC5\u663E\u793A \u2022\u2022\u2022\uFF0C\u4E0D\u8BFB\u53D6\u952E\u4F4D\u3002";
+        } else if (e.data === "pulse" && !document.hasFocus()) pulseAt = performance.now();
+      };
+      ws2.onclose = () => {
+        if (activitySocket === ws2) {
+          stopActivity();
+          info.textContent = "\u65E0\u6CD5\u8FDE\u63A5\uFF0C\u8BF7\u91CD\u542F\u65B0\u7248\u661F\u955C\u3002";
+        }
+      };
+    };
+    addEventListener("pagehide", stopActivity);
+    addEventListener("focus", () => {
+      pulseAt = -Infinity;
+    });
     toggle2.onclick = () => {
       choose(!enabled);
       toggle2.blur();
@@ -244,7 +276,7 @@ function keyboardScene(output2, ui2) {
       const t = 1 - Math.exp(-30 * dt);
       mx += (x2 - mx) * t;
       my += (y - my) * t;
-      state = enabled ? { x: mx, y: my, b: buttons || (now < until ? click : 0), keys: [.../* @__PURE__ */ new Set([...held.keys(), ...touches.values()])], show } : null;
+      state = enabled ? { typing: now - pulseAt < 350 ? Math.max(0, now - pulseAt) : null, x: mx, y: my, b: buttons || (now < until ? click : 0), keys: [.../* @__PURE__ */ new Set([...held.keys(), ...touches.values()])], show } : null;
     } else {
       if (remote2 !== void 0) explicitlyHidden = remote2 === false;
       state = explicitlyHidden ? null : remote2 || { x: 0, y: 0, b: 0, keys: [], show: true };
@@ -267,7 +299,7 @@ function keyboardScene(output2, ui2) {
     if (!state) return;
     const screen = $3("canvas"), w = screen.width, h = screen.height, k = Math.min(w / 1120, h / 1032);
     const signature = [w, h, state.x.toFixed(3), state.y.toFixed(3), state.b, state.show, state.keys.join("-")].join();
-    const moving = [...animation.values()].some((a) => a.end || now - a.start < 160);
+    const moving = state.typing != null || [...animation.values()].some((a) => a.end || now - a.start < 160);
     if (!moving && signature === previous) return;
     previous = moving ? "" : signature;
     if (cache2.width !== w || cache2.height !== h || !cache2.ready) {
@@ -285,6 +317,10 @@ function keyboardScene(output2, ui2) {
     mouse(c, state.x, state.y, state.b);
     for (const id of state.keys) if (keys[id]) cap(c, keys[id], true);
     const places = [];
+    if (state.show && state.typing != null) {
+      const t = state.typing;
+      bubble(c, { ...keys[byCode.get("Space")], label: "\u2022\u2022\u2022" }, 1 - 0.23 * Math.exp(-t / 45), Math.min(1, (350 - t) / 120), places);
+    }
     if (state.show) for (const [id, a] of [...animation].slice(-8)) {
       const t = Math.min(1, Math.max(0, (now - a.start) / 150)), fade = a.end ? Math.min(1, Math.max(0, (now - a.end) / 140)) : 0;
       bubble(c, keys[id], 1 - 0.35 * (1 - t) ** 3 + 0.09 * Math.sin(Math.PI * t) - 0.13 * fade, 1 - fade, places);

@@ -118,6 +118,13 @@ export function keyboardScene(output,ui){
  const $=s=>document.querySelector(s),toggle=$('#scene'),floating=$('#floatKey')
  const layer=document.createElement('canvas'),cache=document.createElement('canvas'),c=layer.getContext('2d')
  layer.style.pointerEvents='none';layer.hidden=true;$('canvas').after(layer)
+ let activitySocket,pulseAt=-Infinity
+ const typing=$('#typing'),info=$('#typingInfo')
+ function stopActivity(){
+  const old=activitySocket;activitySocket=null;old?.close()
+  pulseAt=-Infinity;typing.setAttribute('aria-pressed','false')
+  info.textContent='其他窗口打字时浮起 •••，不读取具体键位。'
+ }
  let explicitlyHidden=false
  let enabled=false,show=true,buttons=0,x=0,y=0,click=0,until=0,previous='',state
  const held=new Map(),touches=new Map(),animation=new Map()
@@ -130,6 +137,21 @@ export function keyboardScene(output,ui){
   $('#full').title=enabled?'全屏预览':'全屏预览 (F)'
  }
  if(!output){
+  typing.onclick=()=>{
+   if(activitySocket)return stopActivity()
+   const ws=activitySocket=new WebSocket('ws://'+location.host+'/typing')
+   info.textContent='正在连接本机…'
+   ws.onmessage=e=>{
+    if(activitySocket!==ws)return
+    if(e.data==='ready'){
+     typing.setAttribute('aria-pressed','true')
+     info.textContent='已开启 · 其他窗口仅显示 •••，不读取键位。'
+    }else if(e.data==='pulse'&&!document.hasFocus())pulseAt=performance.now()
+   }
+   ws.onclose=()=>{if(activitySocket===ws){stopActivity();info.textContent='无法连接，请重启新版星镜。'}}
+  }
+  addEventListener('pagehide',stopActivity)
+  addEventListener('focus',()=>{pulseAt=-Infinity})
   toggle.onclick=()=>{choose(!enabled);toggle.blur()}
   floating.onclick=()=>{show=!show;floating.setAttribute('aria-pressed',show);floating.blur()}
   addEventListener('keydown',e=>{
@@ -177,7 +199,7 @@ export function keyboardScene(output,ui){
    for(const [id,end] of held)if(now>end)held.delete(id)
    const t=1-Math.exp(-30*dt)
    mx+=(x-mx)*t;my+=(y-my)*t
-   state=enabled?{x:mx,y:my,b:buttons||(now<until?click:0),keys:[...new Set([...held.keys(),...touches.values()])],show}:null
+   state=enabled?{typing:now-pulseAt<350?Math.max(0,now-pulseAt):null,x:mx,y:my,b:buttons||(now<until?click:0),keys:[...new Set([...held.keys(),...touches.values()])],show}:null
   }else{
    // Keep the desk visible without a live controller. Never replay stale input.
    if(remote!==undefined)explicitlyHidden=remote===false
@@ -197,7 +219,7 @@ export function keyboardScene(output,ui){
   if(!state)return
   const screen=$('canvas'),w=screen.width,h=screen.height,k=Math.min(w/1120,h/1032)
   const signature=[w,h,state.x.toFixed(3),state.y.toFixed(3),state.b,state.show,state.keys.join('-')].join()
-  const moving=[...animation.values()].some(a=>a.end||now-a.start<160)
+  const moving=state.typing!=null||[...animation.values()].some(a=>a.end||now-a.start<160)
   if(!moving&&signature===previous)return
   previous=moving?'':signature
   if(cache.width!==w||cache.height!==h||!cache.ready){
@@ -209,6 +231,10 @@ export function keyboardScene(output,ui){
   mouse(c,state.x,state.y,state.b)
   for(const id of state.keys)if(keys[id])cap(c,keys[id],true)
   const places=[]
+  if(state.show&&state.typing!=null){
+   const t=state.typing
+   bubble(c,{...keys[byCode.get('Space')],label:'•••'},1-.23*Math.exp(-t/45),Math.min(1,(350-t)/120),places)
+  }
   if(state.show)for(const [id,a] of [...animation].slice(-8)){
    const t=Math.min(1,Math.max(0,(now-a.start)/150)),fade=a.end?Math.min(1,Math.max(0,(now-a.end)/140)):0
    bubble(c,keys[id],1-.35*(1-t)**3+.09*Math.sin(Math.PI*t)-.13*fade,1-fade,places)
