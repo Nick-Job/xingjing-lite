@@ -1,33 +1,43 @@
-const {ipcMain,dialog,app,Tray,nativeImage,Menu,powerMonitor}=require('electron')
+const {dialog,app,Tray,nativeImage,Menu,powerMonitor}=require('electron')
 const path=require('path'),spawn=require('child_process').spawn
-module.exports=win=>{
+module.exports=(win,hooks={})=>{
  const view=win.webContents
+ const outputs=new Set()
  let pointer,keys
  const tray=new Tray(nativeImage.createEmpty())
  function display(){
   if(tray.isDestroyed())return
   tray.setTitle('✦ 星镜'+(keys?' A–Z':'')+(pointer?' 鼠标':''))
-  tray.setContextMenu(Menu.buildFromTemplate([
-   {label:'显示星镜',click:()=>{win.restore();win.show();win.focus()}},
-   {label:'全局键盘 A–Z',type:'checkbox',checked:!!keys,click:()=>keys?off():send('toggle-input','keyboard')},
-   {label:'全局鼠标',type:'checkbox',checked:!!pointer,click:()=>pointer?mouseOff():send('toggle-input','mouse')},
-   {label:'停止全部联动',click:stop},
+  const items=[
+   {label:'显示星镜控制台',click:()=>{win.restore();win.show();win.focus()}},
+   ...(hooks.toggleOutput?[{label:hooks.outputOpen?.()?'关闭直播捕获窗':'打开直播捕获窗',click:()=>hooks.toggleOutput()}]:[]),
    {type:'separator'},{role:'quit',label:'退出星镜'}
-  ]))
+  ]
+  tray.setContextMenu(Menu.buildFromTemplate(items))
  }
  display()
  function send(name,arg){if(!view.isDestroyed())view.send(name,arg)}
+ function broadcastOverlay(png){
+  send('overlay',png)
+  for(const output of outputs){
+   if(!output.isDestroyed())output.send('overlay',png)
+  }
+ }
  let generation=0, asking=false
+ let loaded=false
+ let quitting=false
  function mouseOff(){const p=pointer;pointer=null;p?.kill();send('pointer-off');display()}
- function off(){const p=keys;keys=null;p?.kill();send('stopped');send('overlay','');display()}
+ function off(){const p=keys;keys=null;p?.kill();send('stopped');broadcastOverlay('');display()}
  function stop(){generation++;mouseOff();off()}
  powerMonitor.on('lock-screen',stop)
  powerMonitor.on('suspend',stop)
- win.on('hide',stop)
- app.on('before-quit',stop)
- view.on('did-start-navigation',stop)
+ win.on('hide',()=>{if(!hooks.keepLive?.())stop()})
+ app.on('before-quit',()=>{quitting=true;stop()})
+ view.on('did-start-navigation',()=>{loaded=false;stop()})
+ view.on('did-finish-load',()=>{loaded=true;autoStart()})
+ win.on('show',()=>{if(loaded)autoStart()})
  view.on('render-process-gone',stop)
- win.on('closed',()=>{stop();tray.destroy()})
+ win.on('closed',()=>{stop();tray.destroy();outputs.clear()})
  async function failure(code){
   if(asking||win.isDestroyed())return
   asking=true
@@ -54,27 +64,22 @@ module.exports=win=>{
     if(!current())return
     if(line==='ready'){clearTimeout(timeout);ready=true;display();resolve(true);return}
     if(!ready)return
-    if(!mouse){if(!win.isFocused())send('overlay',line);return}
+    if(!mouse){if(!win.isFocused())broadcastOverlay(line);return}
     const next=JSON.parse(line)
     if(next[2]!==last){last=next[2];pending=null;send('pointer-frame',next)}
     else pending=next
    })
   })
  }
- ipcMain.handle('pointer-mode',(e,on)=>{
-  if(e.sender!==view)return false
-  mouseOff()
-  return on?start(true):false
- })
- ipcMain.handle('visualizer',async(e,on)=>{
-  if(e.sender!==view)return false
-  off()
-  if(!on)return false
-  const token=generation
-  win.restore();win.show();win.focus()
-  const result=await dialog.showMessageBox(win,{type:'warning',title:'星镜',message:'在星镜画面显示其他应用的 A–Z？',detail:'直播观众可能看到你输入的字母。输入密码和私人内容前，请点击菜单栏的「A–Z」停止。仅本次开启，不保存历史。',buttons:['取消','开始展示'],defaultId:0,cancelId:0})
-  if(result.response!==1||view.isDestroyed())return false
-  if(token!==generation||keys)return false
-  return start(false)
- })
+ function autoStart(){
+  if(quitting)return
+  if(!keys)start(false)
+  if(!pointer)start(true)
+ }
+ return {
+  addOutput(output){if(output&&!output.isDestroyed())outputs.add(output);display()},
+  removeOutput(output){outputs.delete(output);display()},
+  refresh:display,
+  stop
+ }
 }

@@ -7613,7 +7613,7 @@ var help = $2("#help");
 var status = $2("#status");
 var meter = $2("#meter b");
 var fps = $2("#fps");
-var output = location.search === "?obs";
+var output = new URLSearchParams(location.search).has("obs");
 var pose = new FacePose();
 var pressed = (b, v) => b.setAttribute("aria-pressed", !!v);
 if (output) document.body.className = "stream";

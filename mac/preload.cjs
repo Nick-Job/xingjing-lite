@@ -54,31 +54,30 @@ if(location.origin==='http://127.0.0.1:5218'&&!location.search){
   }).observe(cam,{attributes:true,attributeFilter:['aria-pressed']})
   cam.addEventListener('click',()=>document.getElementById('camError')?.remove(),true)
   const btn=$('#typing'),info=$('#typingInfo')
-  btn.firstChild.textContent='全局键盘联动 '
-  btn.querySelector('small').textContent='A–Z'
   $('#padOptions small').textContent='星镜窗口 · 63 键'
-  let active=false
-  function status(on){
-   active=on;btn.setAttribute('aria-pressed',String(on))
-   info.textContent=on?'已授权 · 正在展示其他窗口的字母键（OBS 用窗口采集）。输入隐私内容前请关闭。':'开启后跨应用显示 A–Z，松开消失。'
+  btn.remove()
+  info.textContent='全局键盘 A–Z 与全局鼠标已自动联动；输入隐私内容前请退出星镜。'
+  const obs=$('#obs'),pair=document.createElement('div'),capture=document.createElement('button'),captureBg=document.createElement('button'),note=document.createElement('p')
+  const captureStyle=document.createElement('style')
+  captureStyle.textContent='#captureWindow{width:auto;flex:1;white-space:nowrap}#captureBackground{width:auto;white-space:nowrap}'
+  document.head.append(captureStyle)
+  pair.className='pair';capture.id='captureWindow';capture.textContent='打开直播捕获窗'
+  captureBg.id='captureBackground';captureBg.className='mini';captureBg.textContent='捕获背景：绿幕'
+  pair.append(capture,captureBg);obs.after(pair)
+  note.textContent='直播助手捕获「星镜 · 直播画面」。控制台可以最小化或隐藏，捕获窗会保持直播输出。'
+  note.style.marginTop='8px';pair.after(note)
+  function renderCapture(state){
+   capture.textContent=state.open?'关闭直播捕获窗':'打开直播捕获窗'
+   captureBg.textContent='捕获背景：'+(state.background==='transparent'?'透明':'绿幕')
+   captureBg.disabled=!state.open
   }
-  status(false)
-  btn.addEventListener('click',async e=>{
-   e.stopImmediatePropagation();btn.blur()
-   btn.disabled=true;try{status(await ipc.invoke('visualizer',!active))}finally{btn.disabled=false}
-  },true)
-  ipc.on('stopped',()=>status(false))
-  new MutationObserver(()=>{if($('#padOptions').hidden)ipc.invoke('visualizer',false)}).observe($('#padOptions'),{attributes:true,attributeFilter:['hidden']})
+  ipc.invoke('capture-window-state').then(renderCapture).catch(()=>{})
+  ipc.on('capture-window-state',(_,state)=>renderCapture(state))
+  capture.addEventListener('click',async()=>{capture.disabled=true;try{renderCapture(await ipc.invoke('capture-window'))}finally{capture.disabled=false}})
+  captureBg.addEventListener('click',async()=>{captureBg.disabled=true;try{const next=captureBg.textContent.endsWith('绿幕')?'transparent':'chroma';renderCapture(await ipc.invoke('capture-window-background',next))}finally{captureBg.disabled=false}})
  })
 }
 if(location.origin==='http://127.0.0.1:5218'&&!location.search)window.addEventListener('DOMContentLoaded',()=>{
- const button=document.createElement('button')
- button.id='mouseGlobal';button.className='toggle';button.innerHTML='全局鼠标联动 <small>移动与点击</small><i></i>'
- const options=document.getElementById('padOptions')
- options.append(button)
- const set=v=>{button.setAttribute('aria-pressed',String(v));button.querySelector('small').textContent=v?'已授权 · 联动中':'移动与点击'}
- set(false)
- button.onclick=async()=>{button.disabled=true;try{set(await ipc.invoke('pointer-mode',button.getAttribute('aria-pressed')!=='true'))}finally{button.disabled=false}}
  let active=false,lastPoint
  function point(a,b,k){
   active=true
@@ -86,10 +85,17 @@ if(location.origin==='http://127.0.0.1:5218'&&!location.search)window.addEventLi
  }
  ipc.on('pointer-frame',(_,data)=>{lastPoint=data;point(...data)})
  window.addEventListener('blur',()=>{if(active&&lastPoint)point(...lastPoint)})
- ipc.on('pointer-off',()=>{set(false);if(active){point(500,500,0);active=false}})
- new MutationObserver(()=>{if(options.hidden)ipc.invoke('pointer-mode',false)}).observe(options,{attributes:true,attributeFilter:['hidden']})
+ ipc.on('pointer-off',()=>{if(active){point(500,500,0);active=false}})
 })
-if(location.origin==='http://127.0.0.1:5218'&&!location.search)window.addEventListener('DOMContentLoaded',()=>{
+const outputView=location.origin==='http://127.0.0.1:5218'&&new URLSearchParams(location.search).has('obs')
+if(location.origin==='http://127.0.0.1:5218'&&(!location.search||outputView))window.addEventListener('DOMContentLoaded',()=>{
+ if(outputView){
+  const style=document.createElement('style')
+  const chroma=new URLSearchParams(location.search).get('chroma')==='1'
+  style.textContent='html,body,.stream #stage{-webkit-app-region:drag}'
+   +(chroma?'.stream,.stream #stage{background:#00ff00!important}':'')
+  document.head.append(style)
+ }
  const stage=document.querySelector('#stage')
  const layer=document.createElement('canvas')
  layer.style.pointerEvents='none';layer.hidden=true
@@ -103,10 +109,18 @@ if(location.origin==='http://127.0.0.1:5218'&&!location.search)window.addEventLi
   layer.getContext('2d').drawImage(frame,w/2-560*k,h/2-20*k,1120*k,480*k)
  }
  new ResizeObserver(draw).observe(stage)
- window.addEventListener('focus',()=>{seq++;clearTimeout(expire);frame=null;layer.hidden=true})
+ window.addEventListener('focus',()=>{if(outputView)return;seq++;clearTimeout(expire);frame=null;layer.hidden=true})
  ipc.on('overlay',async(_,png)=>{
   clearTimeout(expire)
-  if(!png&&!document.hasFocus()&&document.querySelector('#typing').getAttribute('aria-pressed')==='true'){
+  if(outputView){
+   const latest=++seq
+   if(!png){frame=null;layer.hidden=true;return}
+   const img=new Image();img.src='data:image/png;base64,'+png;await img.decode()
+   if(latest!==seq)return
+   frame=img;draw();layer.hidden=false
+   return
+  }
+  if(!png&&!document.hasFocus()){
    expire=setTimeout(()=>{seq++;frame=null;layer.hidden=true},100)
    return
   }
@@ -122,10 +136,5 @@ if(location.origin==='http://127.0.0.1:5218'&&!location.search)window.addEventLi
 
 window.addEventListener('DOMContentLoaded',()=>{
  const scene=document.querySelector('#scene')
- ipc.on('toggle-input',(_,kind)=>{
-  if(scene.getAttribute('aria-pressed')!=='true')scene.click()
-  const button=document.querySelector(kind==='mouse'?'#mouseGlobal':'#typing')
-  if(button.getAttribute('aria-pressed')!=='true')button.click()
- })
  if(scene&&scene.getAttribute('aria-pressed')!=='true')scene.click()
 })

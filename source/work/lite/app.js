@@ -3,7 +3,7 @@ import {studio} from './studio.js'
 import {CameraCapture,MicrophoneCapture} from '../../src/live/media'
 import {FacePose} from '../../src/live/tracking'
 const $=s=>document.querySelector(s),stage=$('#stage'),cam=$('#cam'),mic=$('#mic'),cal=$('#cal'),help=$('#help'),status=$('#status'),meter=$('#meter b'),fps=$('#fps')
-const output=location.search==='?obs',pose=new FacePose(),pressed=(b,v)=>b.setAttribute('aria-pressed',!!v)
+const output=new URLSearchParams(location.search).has('obs'),pose=new FacePose(),pressed=(b,v)=>b.setAttribute('aria-pressed',!!v)
 if(output)document.body.className='stream'
 let ws,count=0,lastPacket=0,remote=null,stopped=false
 function connect(){
