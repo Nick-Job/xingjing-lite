@@ -1,0 +1,18 @@
+{
+  "name": "xingjing-desktop",
+  "private": true,
+  "version": "1.3.2",
+  "description": "星镜工作室跨平台桌面端打包配置",
+  "scripts": {
+    "package:mac:arm64": "bash mac/package-release.sh arm64",
+    "package:mac:x64": "bash mac/package-release.sh x64",
+    "package:windows": "bash windows/package-release.sh",
+    "package:all": "bash build-release.sh"
+  },
+  "dependencies": {
+    "uiohook-napi": "1.5.5"
+  },
+  "devDependencies": {
+    "resedit": "3.1.1"
+  }
+}

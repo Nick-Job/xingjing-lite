@@ -1,4 +1,5 @@
 // work/lite/pad.js
+var windowsLayout = /Windows/i.test(navigator.platform || navigator.userAgent);
 var keys = [];
 function row(y, x2, layout) {
   for (const token of layout.split(" ")) {
@@ -14,7 +15,7 @@ row(0, 0, "Escape:esc 1 2 3 4 5 6 7 8 9 0 Minus:- Equal:= Backspace:\u232B:2");
 row(1, 0, "Tab:\u21E5:1.5 Q W E R T Y U I O P BracketLeft:[ BracketRight:] Backslash:\\:1.5");
 row(2, 0, "CapsLock:\u21EA:1.75 A S D F G H J K L Semicolon:; Quote:\u02BC Enter:\u21A9:2.25");
 row(3, 0, "ShiftLeft:\u21E7:2.25 Z X C V B N M Comma:, Period:. Slash:/ ShiftRight:\u21E7:1.75 ArrowUp:\u2191");
-row(4, 0, "ControlLeft:\u2303:1.25 AltLeft:\u2325:1.25 MetaLeft:\u2318:1.5 Space:Space:5.5 MetaRight:\u2318:1.5 AltRight:\u2325 ArrowLeft:\u2190 ArrowDown:\u2193 ArrowRight:\u2192");
+row(4, 0, `ControlLeft:${windowsLayout ? "Ctrl" : "\u2303"}:1.25 AltLeft:${windowsLayout ? "Alt" : "\u2325"}:1.25 MetaLeft:${windowsLayout ? "Win" : "\u2318"}:1.5 Space:Space:5.5 MetaRight:${windowsLayout ? "Win" : "\u2318"}:1.5 AltRight:${windowsLayout ? "Alt" : "\u2325"} ArrowLeft:\u2190 ArrowDown:\u2193 ArrowRight:\u2192`);
 var byCode = new Map(keys.map((key, i2) => [key.code, i2]));
 var mist = "#b4c6e5";
 var ink = "#35405c";
@@ -175,7 +176,15 @@ function keyboardScene(output2, ui2) {
   }
   let explicitlyHidden = false;
   let enabled = false, show = true, buttons = 0, x2 = 0, y = 0, click = 0, until = 0, previous = "", state;
-  const held = /* @__PURE__ */ new Map(), touches = /* @__PURE__ */ new Map(), animation = /* @__PURE__ */ new Map();
+  const held = /* @__PURE__ */ new Map(), touches = /* @__PURE__ */ new Map(), animation = /* @__PURE__ */ new Map(), globalKeys = /* @__PURE__ */ new Set();
+  addEventListener("xingjing-global-keys", (e) => {
+    globalKeys.clear();
+    for (const letter of Array.isArray(e.detail) ? e.detail : []) {
+      const id = byCode.get("Key" + String(letter).toUpperCase());
+      if (id !== void 0) globalKeys.add(id);
+    }
+    previous = "";
+  });
   function reset() {
     held.clear();
     touches.clear();
@@ -187,6 +196,7 @@ function keyboardScene(output2, ui2) {
   function choose(value) {
     explicitlyHidden = !value;
     enabled = value;
+    if (!value) globalKeys.clear();
     reset();
     $3("#stage").classList.toggle("withKeys", enabled);
     toggle2.setAttribute("aria-pressed", enabled);
@@ -276,7 +286,7 @@ function keyboardScene(output2, ui2) {
       const t = 1 - Math.exp(-30 * dt);
       mx += (x2 - mx) * t;
       my += (y - my) * t;
-      state = enabled ? { typing: now - pulseAt < 350 ? Math.max(0, now - pulseAt) : null, x: mx, y: my, b: buttons || (now < until ? click : 0), keys: [.../* @__PURE__ */ new Set([...held.keys(), ...touches.values()])], show } : null;
+      state = enabled ? { typing: now - pulseAt < 350 ? Math.max(0, now - pulseAt) : null, x: mx, y: my, b: buttons || (now < until ? click : 0), keys: [.../* @__PURE__ */ new Set([...held.keys(), ...touches.values(), ...globalKeys])], show } : null;
     } else {
       if (remote2 !== void 0) explicitlyHidden = remote2 === false;
       state = explicitlyHidden ? null : remote2 || { x: 0, y: 0, b: 0, keys: [], show: true };
@@ -7706,7 +7716,7 @@ async function devices() {
     if (el.selectedIndex < 0) el.selectedIndex = 0;
   }
 }
-var problems = { cameraBlocked: "\u6D4F\u89C8\u5668\u6CA1\u6709\u6444\u50CF\u5934\u6743\u9650\uFF0C\u8BF7\u5141\u8BB8\u540E\u91CD\u8BD5\u3002", cameraUnavailable: "\u6444\u50CF\u5934\u65E0\u6CD5\u542F\u52A8\uFF0C\u8BF7\u68C0\u67E5\u8BBE\u5907\u6216\u5207\u6362\u6444\u50CF\u5934\u3002", modelError: "\u9762\u6355\u52A0\u8F7D\u5931\u8D25\uFF0C\u8BF7\u7528 Chrome \u91CD\u65B0\u6253\u5F00\u3002", micBlocked: "\u6D4F\u89C8\u5668\u6CA1\u6709\u9EA6\u514B\u98CE\u6743\u9650\uFF0C\u8BF7\u5141\u8BB8\u540E\u91CD\u8BD5\u3002", micUnavailable: "\u9EA6\u514B\u98CE\u672A\u8FDE\u63A5\u6216\u65E0\u6CD5\u4F7F\u7528\uFF0C\u8BF7\u68C0\u67E5\u8F93\u5165\u8BBE\u5907\u3002" };
+var problems = { cameraBlocked: "\u65E0\u6CD5\u8BBF\u95EE\u6444\u50CF\u5934\uFF0C\u8BF7\u5728\u7CFB\u7EDF\u9690\u79C1\u8BBE\u7F6E\u4E2D\u5141\u8BB8\u661F\u955C\u8BBF\u95EE\u6444\u50CF\u5934\u540E\u91CD\u8BD5\u3002", cameraUnavailable: "\u6444\u50CF\u5934\u65E0\u6CD5\u542F\u52A8\uFF0C\u8BF7\u68C0\u67E5\u8BBE\u5907\u6216\u5207\u6362\u6444\u50CF\u5934\u3002", modelError: "\u9762\u6355\u52A0\u8F7D\u5931\u8D25\uFF0C\u8BF7\u91CD\u542F\u661F\u955C\u3002", micBlocked: "\u65E0\u6CD5\u8BBF\u95EE\u9EA6\u514B\u98CE\uFF0C\u8BF7\u5728\u7CFB\u7EDF\u9690\u79C1\u8BBE\u7F6E\u4E2D\u5141\u8BB8\u661F\u955C\u8BBF\u95EE\u9EA6\u514B\u98CE\u540E\u91CD\u8BD5\u3002", micUnavailable: "\u9EA6\u514B\u98CE\u672A\u8FDE\u63A5\u6216\u65E0\u6CD5\u4F7F\u7528\uFF0C\u8BF7\u68C0\u67E5\u8F93\u5165\u8BBE\u5907\u3002" };
 var camera = new CameraCapture($2("video"), (r, now) => {
   pose.update(r, now);
   analyses++;

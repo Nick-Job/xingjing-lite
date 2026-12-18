@@ -41,7 +41,7 @@ async function devices(){
  for(const d of list)if(d.kind===kind&&d.deviceId&&d.deviceId!=='default')el.add(new Option(d.label||'设备 '+el.length,d.deviceId))
  el.value=v;if(el.selectedIndex<0)el.selectedIndex=0
  }}
-const problems={cameraBlocked:'浏览器没有摄像头权限，请允许后重试。',cameraUnavailable:'摄像头无法启动，请检查设备或切换摄像头。',modelError:'面捕加载失败，请用 Chrome 重新打开。',micBlocked:'浏览器没有麦克风权限，请允许后重试。',micUnavailable:'麦克风未连接或无法使用，请检查输入设备。'}
+const problems={cameraBlocked:'无法访问摄像头，请在系统隐私设置中允许星镜访问摄像头后重试。',cameraUnavailable:'摄像头无法启动，请检查设备或切换摄像头。',modelError:'面捕加载失败，请重启星镜。',micBlocked:'无法访问麦克风，请在系统隐私设置中允许星镜访问麦克风后重试。',micUnavailable:'麦克风未连接或无法使用，请检查输入设备。'}
 const camera=new CameraCapture($('video'),(r,now)=>{pose.update(r,now);analyses++},s=>{
  camState=s;pressed(cam,s==='starting'||s==='running')
  if(s!=='running'){pose.reset();calibrated=false;cal.disabled=true}else devices()

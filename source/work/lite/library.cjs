@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto')
-const dir=path.join(__dirname,'models')
+const dir=process.env.XINGJING_MODEL_DIR||path.join(__dirname,'models')
 module.exports=async function library(req,res,host){
  const finish=(code,data='')=>{res.writeHead(code,{'Cache-Control':'no-store','Content-Type':'application/octet-stream','Cross-Origin-Resource-Policy':'same-origin'});res.end(data)}
  try{

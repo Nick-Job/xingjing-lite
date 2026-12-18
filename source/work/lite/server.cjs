@@ -16,6 +16,7 @@ ws.on('connection',(c,req)=>{if(req.url==='/typing'){c.typing=true;return activi
 server.listen(port,'127.0.0.1',()=>console.log('星镜工作室 http://'+host))
 
 function activity(c){
+ if(process.platform!=='darwin'){c.close();return}
  const child=require('child_process').spawn(path.join(__dirname,'typing-mac'),[],{stdio:['ignore','pipe','ignore']})
  c.once('close',()=>child.kill())
  child.on('error',()=>c.close());child.on('exit',()=>c.close())

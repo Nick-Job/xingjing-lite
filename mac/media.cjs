@@ -1,6 +1,11 @@
 const {ipcMain,systemPreferences:sys,shell}=require('electron')
 module.exports=(win,test)=>{
  const types=['camera','microphone']
+ if(process.platform!=='darwin'){
+  ipcMain.handle('media-status',()=>({camera:'granted',microphone:'granted'}))
+  ipcMain.handle('allow-media',(event,t)=>types.includes(t)&&event.sender===win.webContents)
+  return
+ }
  ipcMain.handle('media-status',()=>Object.fromEntries(types.map(t=>[t,sys.getMediaAccessStatus(t)])))
  ipcMain.handle('allow-media',async(event,t)=>{
   if(!types.includes(t)||event.sender!==win.webContents)return false

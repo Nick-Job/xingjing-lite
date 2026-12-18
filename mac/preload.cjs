@@ -1,4 +1,5 @@
 const {ipcRenderer:ipc}=require('electron')
+const isMac=process.platform==='darwin',isWindows=process.platform==='win32'
 if(location.origin==='http://127.0.0.1:5218'&&!location.search){
  window.addEventListener('DOMContentLoaded',()=>{
   const $=s=>document.querySelector(s)
@@ -6,8 +7,9 @@ if(location.origin==='http://127.0.0.1:5218'&&!location.search){
   chromeStyle.textContent=`
    header{-webkit-app-region:drag;user-select:none}
    header button{-webkit-app-region:no-drag}
-   header .logo{margin-left:max(0px,108px - (100vw - min(1220px,93vw))/2)}
-   body.clean::before{content:"";position:fixed;inset:0 65px auto 0;height:24px;z-index:100;-webkit-app-region:drag}
+   ${isMac?'header .logo{margin-left:max(0px,108px - (100vw - min(1220px,93vw))/2)}':''}
+   ${isMac?'body.clean::before{content:"";position:fixed;inset:0 65px auto 0;height:24px;z-index:100;-webkit-app-region:drag}':''}
+   ${isWindows?'header{padding-right:140px}body.clean::before{content:"";position:fixed;inset:0 190px auto 0;height:40px;z-index:100;-webkit-app-region:drag}body.clean #clean{right:150px;top:10px}':''}
   `
   document.head.append(chromeStyle)
   const syncChrome=()=>ipc.send('studio-clean',document.body.classList.contains('clean'))
@@ -54,6 +56,8 @@ if(location.origin==='http://127.0.0.1:5218'&&!location.search){
   }).observe(cam,{attributes:true,attributeFilter:['aria-pressed']})
   cam.addEventListener('click',()=>document.getElementById('camError')?.remove(),true)
   const btn=$('#typing'),info=$('#typingInfo')
+  const sceneLabel=$('#scene small')
+  if(sceneLabel)sceneLabel.textContent=isWindows?'Windows · 63 键':'Mac · 63 键'
   $('#padOptions small').textContent='星镜窗口 · 63 键'
   btn.remove()
   info.textContent='全局键盘 A–Z 与全局鼠标已自动联动；输入隐私内容前请退出星镜。'
@@ -86,6 +90,7 @@ if(location.origin==='http://127.0.0.1:5218'&&!location.search)window.addEventLi
  ipc.on('pointer-frame',(_,data)=>{lastPoint=data;point(...data)})
  window.addEventListener('blur',()=>{if(active&&lastPoint)point(...lastPoint)})
  ipc.on('pointer-off',()=>{if(active){point(500,500,0);active=false}})
+ ipc.on('global-keys',(_,keys)=>{window.dispatchEvent(new CustomEvent('xingjing-global-keys',{detail:Array.isArray(keys)?keys:[]}))})
 })
 const outputView=location.origin==='http://127.0.0.1:5218'&&new URLSearchParams(location.search).has('obs')
 if(location.origin==='http://127.0.0.1:5218'&&(!location.search||outputView))window.addEventListener('DOMContentLoaded',()=>{

@@ -1,4 +1,5 @@
-// Compact Mac layout, viewed from across the desk.
+// Compact desktop layout, viewed from across the desk.
+const windowsLayout=/Windows/i.test(navigator.platform||navigator.userAgent)
 const keys=[]
 function row(y,x,layout){
  for(const token of layout.split(' ')){
@@ -14,7 +15,7 @@ row(0,0,'Escape:esc 1 2 3 4 5 6 7 8 9 0 Minus:- Equal:= Backspace:⌫:2')
 row(1,0,'Tab:⇥:1.5 Q W E R T Y U I O P BracketLeft:[ BracketRight:] Backslash:\\:1.5')
 row(2,0,"CapsLock:⇪:1.75 A S D F G H J K L Semicolon:; Quote:ʼ Enter:↩:2.25")
 row(3,0,'ShiftLeft:⇧:2.25 Z X C V B N M Comma:, Period:. Slash:/ ShiftRight:⇧:1.75 ArrowUp:↑')
-row(4,0,'ControlLeft:⌃:1.25 AltLeft:⌥:1.25 MetaLeft:⌘:1.5 Space:Space:5.5 MetaRight:⌘:1.5 AltRight:⌥ ArrowLeft:← ArrowDown:↓ ArrowRight:→')
+row(4,0,`ControlLeft:${windowsLayout?'Ctrl':'⌃'}:1.25 AltLeft:${windowsLayout?'Alt':'⌥'}:1.25 MetaLeft:${windowsLayout?'Win':'⌘'}:1.5 Space:Space:5.5 MetaRight:${windowsLayout?'Win':'⌘'}:1.5 AltRight:${windowsLayout?'Alt':'⌥'} ArrowLeft:← ArrowDown:↓ ArrowRight:→`)
 const byCode=new Map(keys.map((key,i)=>[key.code,i]))
 const mist='#b4c6e5',ink='#35405c',white='#fffdf8'
 function round(c,x,y,w,h,r,fill){
@@ -127,10 +128,18 @@ export function keyboardScene(output,ui){
  }
  let explicitlyHidden=false
  let enabled=false,show=true,buttons=0,x=0,y=0,click=0,until=0,previous='',state
- const held=new Map(),touches=new Map(),animation=new Map()
+ const held=new Map(),touches=new Map(),animation=new Map(),globalKeys=new Set()
+ addEventListener('xingjing-global-keys',e=>{
+  globalKeys.clear()
+  for(const letter of Array.isArray(e.detail)?e.detail:[]){
+   const id=byCode.get('Key'+String(letter).toUpperCase())
+   if(id!==undefined)globalKeys.add(id)
+  }
+  previous=''
+ })
  function reset(){held.clear();touches.clear();animation.clear();buttons=0;until=0;previous=''}
  function choose(value){
-  explicitlyHidden=!value;enabled=value;reset()
+  explicitlyHidden=!value;enabled=value;if(!value)globalKeys.clear();reset()
   $('#stage').classList.toggle('withKeys',enabled)
   toggle.setAttribute('aria-pressed',enabled);$('#padOptions').hidden=!enabled
   $('footer span').textContent=enabled?'键鼠展示中　　点击右上角全屏　　Esc　退出全屏':'1–8　表情　　 F　全屏　　 C　校准　　 Esc　退出全屏'
@@ -199,7 +208,7 @@ export function keyboardScene(output,ui){
    for(const [id,end] of held)if(now>end)held.delete(id)
    const t=1-Math.exp(-30*dt)
    mx+=(x-mx)*t;my+=(y-my)*t
-   state=enabled?{typing:now-pulseAt<350?Math.max(0,now-pulseAt):null,x:mx,y:my,b:buttons||(now<until?click:0),keys:[...new Set([...held.keys(),...touches.values()])],show}:null
+  state=enabled?{typing:now-pulseAt<350?Math.max(0,now-pulseAt):null,x:mx,y:my,b:buttons||(now<until?click:0),keys:[...new Set([...held.keys(),...touches.values(),...globalKeys])],show}:null
   }else{
    // Keep the desk visible without a live controller. Never replay stale input.
    if(remote!==undefined)explicitlyHidden=remote===false

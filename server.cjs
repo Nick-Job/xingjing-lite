@@ -6230,7 +6230,7 @@ var require_library = __commonJS({
     var fs2 = require("fs");
     var path2 = require("path");
     var crypto = require("crypto");
-    var dir = path2.join(__dirname, "models");
+    var dir = process.env.XINGJING_MODEL_DIR || path2.join(__dirname, "models");
     module2.exports = async function library(req, res, host2) {
       const finish = (code, data = "") => {
         res.writeHead(code, { "Cache-Control": "no-store", "Content-Type": "application/octet-stream", "Cross-Origin-Resource-Policy": "same-origin" });
@@ -6316,6 +6316,10 @@ ws.on("connection", (c, req) => {
 });
 server.listen(port, "127.0.0.1", () => console.log("\u661F\u955C\u5DE5\u4F5C\u5BA4 http://" + host));
 function activity(c) {
+  if (process.platform !== "darwin") {
+    c.close();
+    return;
+  }
   const child = require("child_process").spawn(path.join(__dirname, "typing-mac"), [], { stdio: ["ignore", "pipe", "ignore"] });
   c.once("close", () => child.kill());
   child.on("error", () => c.close());
