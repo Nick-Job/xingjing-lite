@@ -40,7 +40,7 @@ bash mac/package-release.sh x64
 bash windows/package-release.sh
 ```
 
-`package.sh /Applications/星镜.app` 只用于把当前源码更新到本机已有的 Electron 安装版，不作为干净发布构建使用。当前分发版本为 1.3.2。
+`package.sh /Applications/星镜.app` 只用于把当前源码更新到本机已有的 Electron 安装版，不作为干净发布构建使用。当前分发版本为 1.3.3。
 
 ## 保存位置
 

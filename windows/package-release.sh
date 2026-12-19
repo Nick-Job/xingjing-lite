@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
 dist=${1:-"$root/dist"}
-version=1.3.2
+version=1.3.3
 electron_version=43.4.0
 cache=${XINGJING_ELECTRON_CACHE:-"$root/.cache/electron"}
 mkdir -p "$cache" "$dist"
@@ -53,17 +53,18 @@ cp Mesh-Avatar-Studio-LICENSE fflate-LICENSE ws-LICENSE "$resources/"
 cp -R node_modules/uiohook-napi node_modules/node-gyp-build "$resources/node_modules/"
 cp node_modules/uiohook-napi/LICENSE "$resources/uiohook-LICENSE"
 cat > "$resources/package.json" <<'JSON'
-{"name":"xingjing","productName":"星镜","version":"1.3.2","main":"desktop.cjs","description":"星镜工作室"}
+{"name":"xingjing","productName":"星镜","version":"1.3.3","main":"desktop.cjs","description":"星镜工作室"}
 JSON
 node windows/brand-exe.mjs "$app/Xingjing.exe" windows/Icon.ico
 cat > "$app/README-Windows.txt" <<'TXT'
-星镜工作室 1.3.2 · Windows x64
+星镜工作室 1.3.3 · Windows x64
 
 1. 将整个「Xingjing」文件夹解压到可写目录（桌面、下载或文档）。
 2. 双击「Xingjing.exe」启动。程序未做商业签名，首次运行如出现 SmartScreen 提示，请选择“更多信息 → 仍要运行”。
 3. 全局键盘 A–Z 与全局鼠标默认自动联动，没有开关。星镜只显示按键和鼠标状态，不保存输入内容；输入敏感内容前请退出星镜。
-4. 摄像头与麦克风首次使用时，请按 Windows 隐私设置提示允许星镜访问。所有音视频和模型均在本机处理。
-5. 直播时在控制台点击“打开直播捕获窗”，再在抖音直播助手中捕获「星镜 · 直播画面」窗口；控制台可隐藏或最小化。
+4. 展开“键鼠展示”选项后可以调整“整体缩放”（60%–160%），人物、键盘、鼠标与悬浮键帽会一起缩放并自动保存。
+5. 摄像头与麦克风首次使用时，请按 Windows 隐私设置提示允许星镜访问。所有音视频和模型均在本机处理。
+6. 直播时在控制台点击“打开直播捕获窗”，再在抖音直播助手中捕获「星镜 · 直播画面」窗口；控制台可隐藏或最小化。
 
 说明：Windows 全局监听基于 uiohook-napi（N-API 预编译模块），无需管理员权限；以管理员身份运行的窗口或安全桌面中的按键可能无法被普通权限应用观察到。
 TXT

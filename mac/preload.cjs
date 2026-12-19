@@ -110,10 +110,12 @@ if(location.origin==='http://127.0.0.1:5218'&&(!location.search||outputView))win
  function draw(){
   if(!frame)return
   const main=stage.querySelector('canvas')
-  const w=layer.width=main.width,h=layer.height=main.height,k=Math.min(w/1120,h/1032)
+  const w=layer.width=main.width,h=layer.height=main.height
+  const zoom=Math.max(.6,Math.min(1.6,Number(stage.dataset.sceneZoom)||1)),k=Math.min(w/1120,h/1032)*zoom
   layer.getContext('2d').drawImage(frame,w/2-560*k,h/2-20*k,1120*k,480*k)
  }
  new ResizeObserver(draw).observe(stage)
+ new MutationObserver(draw).observe(stage,{attributes:true,attributeFilter:['data-scene-zoom']})
  window.addEventListener('focus',()=>{if(outputView)return;seq++;clearTimeout(expire);frame=null;layer.hidden=true})
  ipc.on('overlay',async(_,png)=>{
   clearTimeout(expire)
