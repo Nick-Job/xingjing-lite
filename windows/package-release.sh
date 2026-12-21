@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
 dist=${1:-"$root/dist"}
-version=1.3.3
+version=1.3.4
 electron_version=43.4.0
 cache=${XINGJING_ELECTRON_CACHE:-"$root/.cache/electron"}
 mkdir -p "$cache" "$dist"
@@ -53,11 +53,11 @@ cp Mesh-Avatar-Studio-LICENSE fflate-LICENSE ws-LICENSE "$resources/"
 cp -R node_modules/uiohook-napi node_modules/node-gyp-build "$resources/node_modules/"
 cp node_modules/uiohook-napi/LICENSE "$resources/uiohook-LICENSE"
 cat > "$resources/package.json" <<'JSON'
-{"name":"xingjing","productName":"星镜","version":"1.3.3","main":"desktop.cjs","description":"星镜工作室"}
+{"name":"xingjing","productName":"星镜","version":"1.3.4","main":"desktop.cjs","description":"星镜工作室"}
 JSON
 node windows/brand-exe.mjs "$app/Xingjing.exe" windows/Icon.ico
 cat > "$app/README-Windows.txt" <<'TXT'
-星镜工作室 1.3.3 · Windows x64
+星镜工作室 1.3.4 · Windows x64
 
 1. 将整个「Xingjing」文件夹解压到可写目录（桌面、下载或文档）。
 2. 双击「Xingjing.exe」启动。程序未做商业签名，首次运行如出现 SmartScreen 提示，请选择“更多信息 → 仍要运行”。
