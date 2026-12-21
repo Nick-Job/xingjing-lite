@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 root=$PWD
 arch=${1:-$(uname -m)}
 dist=${2:-"$root/dist"}
-version=1.3.4
+version=1.3.5
 electron_version=43.4.0
 cache=${XINGJING_ELECTRON_CACHE:-"$root/.cache/electron"}
 case "$arch" in
@@ -58,7 +58,7 @@ shutil.copytree(sys.argv[1],sys.argv[2])
 PY
 cp Mesh-Avatar-Studio-LICENSE fflate-LICENSE ws-LICENSE "$resources/"
 cat > "$resources/package.json" <<'JSON'
-{"name":"xingjing","productName":"星镜","version":"1.3.4","main":"desktop.cjs","description":"星镜工作室"}
+{"name":"xingjing","productName":"星镜","version":"1.3.5","main":"desktop.cjs","description":"星镜工作室"}
 JSON
 python3 - "$app/Contents/Info.plist" <<'PY'
 import plistlib,sys
@@ -70,16 +70,15 @@ info.update({
   'CFBundleIdentifier':'studio.xingjing.desktop',
   'CFBundleIconName':'AppIcon',
   'CFBundleIconFile':'AppIcon',
-  'CFBundleShortVersionString':'1.3.4',
-  'CFBundleVersion':'134',
+  'CFBundleShortVersionString':'1.3.5',
+  'CFBundleVersion':'135',
   'NSCameraUsageDescription':'在本机捕捉角色表情',
   'NSMicrophoneUsageDescription':'在本机分析麦克风声音并驱动口型',
 })
 with open(path,'wb') as f: plistlib.dump(info,f,sort_keys=False)
 PY
 xattr -cr "$app"
-codesign --force --deep --sign - "$app"
-codesign --verify --deep --strict --verbose=2 "$app"
+bash mac/sign-app.sh "$app"
 if [ "$arch" = "arm64" ]; then
   out="$dist/星镜-AppleSilicon-Mac.zip"
 else

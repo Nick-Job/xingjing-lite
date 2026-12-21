@@ -1,7 +1,7 @@
 {
   "name": "xingjing-lite",
   "private": true,
-  "version": "1.3.4",
+  "version": "1.3.5",
   "scripts": {
     "build": "node work/lite/build.cjs"
   },

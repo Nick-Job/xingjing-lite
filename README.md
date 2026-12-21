@@ -1,4 +1,4 @@
-# 星镜工作室 1.3.4
+# 星镜工作室 1.3.5
 
 星镜是一款在本机运行的 2D 虚拟形象工作室。用摄像头捕捉表情，用麦克风驱动口型，也可以把角色、键盘和鼠标一起输出到 OBS。
 
@@ -6,15 +6,15 @@
 
 ## 三平台下载
 
-三平台构建统一使用 Electron 43.4.0，可从 [GitHub Releases](https://github.com/Nick-Job/xingjing-lite/releases/tag/v1.3.4) 下载：
+三平台构建统一使用 Electron 43.4.0，可从 [GitHub Releases](https://github.com/Nick-Job/xingjing-lite/releases/tag/v1.3.5) 下载：
 
 | 平台 | 文件 | 使用方式 |
 | --- | --- | --- |
-| Apple Silicon Mac | `Xingjing-1.3.4-AppleSilicon-Mac.zip` | 解压后把 `星镜.app` 拖入「应用程序」 |
-| Intel Mac | `Xingjing-1.3.4-Intel-Mac.zip` | 解压后把 `星镜.app` 拖入「应用程序」 |
-| Windows x64 | `Xingjing-1.3.4-Windows-x64.zip` | 解压后进入 `Xingjing` 文件夹，运行 `Xingjing.exe` |
+| Apple Silicon Mac | `Xingjing-1.3.5-AppleSilicon-Mac.zip` | 解压后把 `星镜.app` 拖入「应用程序」 |
+| Intel Mac | `Xingjing-1.3.5-Intel-Mac.zip` | 解压后把 `星镜.app` 拖入「应用程序」 |
+| Windows x64 | `Xingjing-1.3.5-Windows-x64.zip` | 解压后进入 `Xingjing` 文件夹，运行 `Xingjing.exe` |
 
-当前安装包使用本地 ad-hoc 签名，未做 Apple Developer ID 公证或 Windows 商业签名。macOS 首次打开如被拦截，请在 Finder 中右键应用并选择「打开」；Windows 如出现 SmartScreen，请选择「更多信息 → 仍要运行」。
+macOS 安装包使用固定的本地代码签名证书，输入监控授权绑定到证书而不是每次构建的二进制哈希，首次允许后可跨版本保留；未做 Apple Developer ID 公证。macOS 首次打开如被拦截，请在 Finder 中右键应用并选择「打开」；Windows 如出现 SmartScreen，请选择「更多信息 → 仍要运行」。
 
 ## 桌面版
 
@@ -26,7 +26,7 @@
 - **原生窗口**：移除白色标题栏，界面顶部与窗口融为一体。macOS 保留红黄绿按钮，Windows 使用系统标题栏控制区，隐藏设置时同步避让窗口按钮。
 - **本地处理**：摄像头、麦克风、模型和键鼠状态均在本机处理，不保存输入历史。
 
-macOS 首次使用请在「系统设置 → 隐私与安全性 → 输入监控」中允许「星镜」，然后重启应用。Windows 若以管理员身份运行了其他程序，普通权限下的星镜可能无法观察那些窗口中的输入。全局键鼠联动默认自动开启。
+macOS 首次使用请在「系统设置 → 隐私与安全性 → 输入监控」中允许「星镜」，然后重启应用；之后安装使用同一签名身份的更新无需重新授权。Windows 若以管理员身份运行了其他程序，普通权限下的星镜可能无法观察那些窗口中的输入。全局键鼠联动默认自动开启。
 
 ## 直播捕获窗
 
@@ -53,7 +53,7 @@ npm ci --ignore-scripts
 bash build-release.sh
 ```
 
-脚本会校验 Electron 官方运行时的 SHA-256，并生成 `dist/星镜-AppleSilicon-Mac.zip`、`dist/星镜-Intel-Mac.zip` 和 `dist/星镜-Windows-x64.zip`。发布到 GitHub Release 时使用对应的 ASCII 资产名 `Xingjing-1.3.4-*.zip`。也可以分别运行 `mac/package-release.sh arm64|x64` 与 `windows/package-release.sh`。`mac/package.sh /Applications/星镜.app` 仅用于把当前源码更新到本机安装版。详见 [mac/README.md](mac/README.md)。
+脚本会校验 Electron 官方运行时的 SHA-256，并生成 `dist/星镜-AppleSilicon-Mac.zip`、`dist/星镜-Intel-Mac.zip` 和 `dist/星镜-Windows-x64.zip`。发布到 GitHub Release 时使用对应的 ASCII 资产名 `Xingjing-1.3.5-*.zip`。也可以分别运行 `mac/package-release.sh arm64|x64` 与 `windows/package-release.sh`。`mac/package.sh /Applications/星镜.app` 仅用于把当前源码更新到本机安装版。详见 [mac/README.md](mac/README.md)。
 
 桌面版的已保存角色写入系统用户数据目录下的 `models`，不再写入签名应用内部；网页版仍使用项目根目录的 `models`。
 

@@ -13,7 +13,7 @@
 - 安全输入开启、锁屏、休眠、隐藏窗口、切换页面或退出时会清空按键状态。
 - 桌面端会覆盖网页版的聚合提示，直接显示真实字母键。
 
-首次使用请在「系统设置 → 隐私与安全性 → 输入监控」允许「星镜」，随后重启应用。
+首次使用请在「系统设置 → 隐私与安全性 → 输入监控」允许「星镜」，随后重启应用。macOS 发布包使用固定代码签名证书，授权绑定到证书而不是每次构建的二进制哈希；之后使用同一签名身份构建的更新不需要重新授权。
 
 ## 窗口
 
@@ -40,7 +40,19 @@ bash mac/package-release.sh x64
 bash windows/package-release.sh
 ```
 
-`package.sh /Applications/星镜.app` 只用于把当前源码更新到本机已有的 Electron 安装版，不作为干净发布构建使用。当前分发版本为 1.3.4。
+`package.sh /Applications/星镜.app` 只用于把当前源码更新到本机已有的 Electron 安装版，不作为干净发布构建使用。当前分发版本为 1.3.5。
+
+## 代码签名
+
+发布构建默认使用钥匙串中的固定身份 `Xingjing Studio Code Signing`，也可以通过 `XINGJING_SIGN_IDENTITY` 指定其他稳定的代码签名证书。`build-release.sh` 会拒绝临时签名，避免再次出现每次更新后都要重新授权输入监控的问题。
+
+签名完成后可检查授权要求：
+
+```bash
+codesign -d -r- dist/.stage/mac-x64/星镜.app
+```
+
+要求中必须包含 `certificate root` 或 `certificate leaf`，不能只有 `cdhash`。证书对应的私钥必须单独备份；更换或丢失签名证书后，输入监控需要重新授权一次。仅做本机开发时可运行 `XINGJING_SIGN_IDENTITY=- bash mac/package.sh /Applications/星镜.app` 使用临时签名。
 
 ## 保存位置
 

@@ -24,19 +24,19 @@ for (const group of iconGroups) {
 
 const versionInfo = ResEdit.Resource.VersionInfo.fromEntries(resources.entries)[0];
 if (versionInfo) {
-  versionInfo.setFileVersion('1.3.4', 1033);
-  versionInfo.setProductVersion('1.3.4', 1033);
+  versionInfo.setFileVersion('1.3.5', 1033);
+  versionInfo.setProductVersion('1.3.5', 1033);
   versionInfo.setStringValues(
     { lang: 1033, codepage: 1200 },
     {
       CompanyName: 'Xingjing',
       FileDescription: '星镜工作室',
-      FileVersion: '1.3.4',
+      FileVersion: '1.3.5',
       InternalName: 'Xingjing.exe',
       LegalCopyright: 'Includes Electron; Copyright (C) GitHub, Inc.',
       OriginalFilename: 'Xingjing.exe',
       ProductName: '星镜',
-      ProductVersion: '1.3.4'
+      ProductVersion: '1.3.5'
     }
   );
   versionInfo.outputToResourceEntries(resources.entries);
