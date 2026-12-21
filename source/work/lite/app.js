@@ -34,13 +34,27 @@ for(const [name,color] of Object.entries({'雾蓝':'#dce8fb','薄荷':'#d7eddb',
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen()
 onkeydown=e=>{if(e.target.matches('input,select,textarea')||e.repeat||e.ctrlKey||e.metaKey||output)return;if($('#scene').getAttribute('aria-pressed')==='true')return;if(e.code==='KeyF')$('#full').click();if(e.code==='KeyC')cal.click()}
 $('#obs').onclick=async()=>{const link=location.origin+'/?obs';try{await navigator.clipboard.writeText(link);note('链接已复制。请在 OBS 添加浏览器源并粘贴，使用时保持此页打开。',8000)}catch{prompt('OBS 浏览器源',link)}}
+const deviceStore=(key,value)=>{try{value===undefined?localStorage.removeItem('xingjing:'+key):localStorage.setItem('xingjing:'+key,JSON.stringify(value))}catch{}},deviceRead=key=>{try{return JSON.parse(localStorage.getItem('xingjing:'+key))??''}catch{return ''}},preferredCameraName='HIK 2K Camera',preferredCamera=d=>d.label.includes(preferredCameraName)
+function deviceChoice(el,saved){
+ const ids=Array.from(el.options).slice(1).map(o=>o.value)
+ if(saved&&ids.includes(saved))return saved
+ const hik=Array.from(el.options).find(o=>o.textContent.includes(preferredCameraName))
+ if(hik)return hik.value
+ return ''
+}
 async function devices(){
  const list=await navigator.mediaDevices?.enumerateDevices().catch(()=>[])||[]
  for(const [sel,kind] of [['#device','videoinput'],['#audio','audioinput']]){
  const el=$(sel),v=el.value;el.length=1
  for(const d of list)if(d.kind===kind&&d.deviceId&&d.deviceId!=='default')el.add(new Option(d.label||'设备 '+el.length,d.deviceId))
- el.value=v;if(el.selectedIndex<0)el.selectedIndex=0
- }}
+ // 只在设备列表为空时用保存值；否则优先保留当前选择（避免反复重排）
+ const saved=kind==='videoinput'?deviceRead('camera'):deviceRead('audio')
+ el.value=(v||deviceChoice(el,saved))||''
+ if(el.selectedIndex<0)el.selectedIndex=0
+ }
+}
+$('#device').addEventListener('change',e=>deviceStore('camera',e.target.value||null))
+$('#audio').addEventListener('change',e=>deviceStore('audio',e.target.value||null))
 const problems={cameraBlocked:'无法访问摄像头，请在系统隐私设置中允许星镜访问摄像头后重试。',cameraUnavailable:'摄像头无法启动，请检查设备或切换摄像头。',modelError:'面捕加载失败，请重启星镜。',micBlocked:'无法访问麦克风，请在系统隐私设置中允许星镜访问麦克风后重试。',micUnavailable:'麦克风未连接或无法使用，请检查输入设备。'}
 const camera=new CameraCapture($('video'),(r,now)=>{pose.update(r,now);analyses++},s=>{
  camState=s;pressed(cam,s==='starting'||s==='running')

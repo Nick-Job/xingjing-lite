@@ -7735,16 +7735,40 @@ $2("#obs").onclick = async () => {
     prompt("OBS \u6D4F\u89C8\u5668\u6E90", link);
   }
 };
+var deviceStore = (key, value) => {
+  try {
+    value === void 0 ? localStorage.removeItem("xingjing:" + key) : localStorage.setItem("xingjing:" + key, JSON.stringify(value));
+  } catch {
+  }
+};
+var deviceRead = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem("xingjing:" + key)) ?? "";
+  } catch {
+    return "";
+  }
+};
+var preferredCameraName = "HIK 2K Camera";
+function deviceChoice(el, saved) {
+  const ids = Array.from(el.options).slice(1).map((o) => o.value);
+  if (saved && ids.includes(saved)) return saved;
+  const hik = Array.from(el.options).find((o) => o.textContent.includes(preferredCameraName));
+  if (hik) return hik.value;
+  return "";
+}
 async function devices() {
   const list = await navigator.mediaDevices?.enumerateDevices().catch(() => []) || [];
   for (const [sel, kind] of [["#device", "videoinput"], ["#audio", "audioinput"]]) {
     const el = $2(sel), v = el.value;
     el.length = 1;
     for (const d of list) if (d.kind === kind && d.deviceId && d.deviceId !== "default") el.add(new Option(d.label || "\u8BBE\u5907 " + el.length, d.deviceId));
-    el.value = v;
+    const saved = kind === "videoinput" ? deviceRead("camera") : deviceRead("audio");
+    el.value = v || deviceChoice(el, saved) || "";
     if (el.selectedIndex < 0) el.selectedIndex = 0;
   }
 }
+$2("#device").addEventListener("change", (e) => deviceStore("camera", e.target.value || null));
+$2("#audio").addEventListener("change", (e) => deviceStore("audio", e.target.value || null));
 var problems = { cameraBlocked: "\u65E0\u6CD5\u8BBF\u95EE\u6444\u50CF\u5934\uFF0C\u8BF7\u5728\u7CFB\u7EDF\u9690\u79C1\u8BBE\u7F6E\u4E2D\u5141\u8BB8\u661F\u955C\u8BBF\u95EE\u6444\u50CF\u5934\u540E\u91CD\u8BD5\u3002", cameraUnavailable: "\u6444\u50CF\u5934\u65E0\u6CD5\u542F\u52A8\uFF0C\u8BF7\u68C0\u67E5\u8BBE\u5907\u6216\u5207\u6362\u6444\u50CF\u5934\u3002", modelError: "\u9762\u6355\u52A0\u8F7D\u5931\u8D25\uFF0C\u8BF7\u91CD\u542F\u661F\u955C\u3002", micBlocked: "\u65E0\u6CD5\u8BBF\u95EE\u9EA6\u514B\u98CE\uFF0C\u8BF7\u5728\u7CFB\u7EDF\u9690\u79C1\u8BBE\u7F6E\u4E2D\u5141\u8BB8\u661F\u955C\u8BBF\u95EE\u9EA6\u514B\u98CE\u540E\u91CD\u8BD5\u3002", micUnavailable: "\u9EA6\u514B\u98CE\u672A\u8FDE\u63A5\u6216\u65E0\u6CD5\u4F7F\u7528\uFF0C\u8BF7\u68C0\u67E5\u8F93\u5165\u8BBE\u5907\u3002" };
 var camera = new CameraCapture($2("video"), (r, now) => {
   pose.update(r, now);
