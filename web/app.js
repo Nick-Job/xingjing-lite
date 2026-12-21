@@ -7763,7 +7763,7 @@ $2("#obs").onclick = async () => {
 };
 var deviceStore = (key, value) => {
   try {
-    value === void 0 ? localStorage.removeItem("xingjing:" + key) : localStorage.setItem("xingjing:" + key, JSON.stringify(value));
+    localStorage.setItem("xingjing:" + key, JSON.stringify(value ?? ""));
   } catch {
   }
 };
@@ -7775,22 +7775,39 @@ var deviceRead = (key) => {
   }
 };
 var preferredCameraName = "HIK 2K Camera";
-function deviceChoice(el, saved) {
-  const ids = Array.from(el.options).slice(1).map((o) => o.value);
-  if (saved && ids.includes(saved)) return saved;
-  const hik = Array.from(el.options).find((o) => o.textContent.includes(preferredCameraName));
-  if (hik) return hik.value;
-  return "";
+var preferredMicrophone = /HECATE|headset|headphone|earphone|耳机/i;
+function deviceChoice(el, saved, kind) {
+  const options = Array.from(el.options).filter((o) => o.value && o.value !== "default");
+  if (saved && options.some((o) => o.value === saved)) return saved;
+  const preferred = kind === "videoinput" ? options.find((o) => o.textContent.includes(preferredCameraName)) : options.find((o) => preferredMicrophone.test(o.textContent));
+  return (preferred || options[0])?.value || "";
 }
+var deviceJob = 0;
+var deviceTimer = 0;
+var deviceDelay = 600;
 async function devices() {
-  const list = await navigator.mediaDevices?.enumerateDevices().catch(() => []) || [];
+  if (output) return;
+  const job = ++deviceJob, media = navigator.mediaDevices;
+  clearTimeout(deviceTimer);
+  const probing = media?.enumerateDevices?.();
+  const list = await Promise.race([probing ? probing.catch(() => null) : Promise.resolve(null), new Promise((r) => setTimeout(() => r(null), 1200))]);
+  if (job !== deviceJob) return;
+  if (!Array.isArray(list)) {
+    deviceDelay = Math.min(3e3, Math.round(deviceDelay * 1.5));
+    clearTimeout(deviceTimer);
+    deviceTimer = setTimeout(devices, deviceDelay);
+    return;
+  }
+  deviceDelay = 600;
   for (const [sel, kind] of [["#device", "videoinput"], ["#audio", "audioinput"]]) {
     const el = $2(sel), v = el.value;
-    el.length = 1;
-    for (const d of list) if (d.kind === kind && d.deviceId && d.deviceId !== "default") el.add(new Option(d.label || "\u8BBE\u5907 " + el.length, d.deviceId));
+    const found = list.filter((d) => d.kind === kind && d.deviceId && d.deviceId !== "default");
+    if (!found.length) continue;
+    el.length = 0;
+    for (const d of found) el.add(new Option(d.label || "\u8BBE\u5907 " + el.length, d.deviceId));
     const saved = kind === "videoinput" ? deviceRead("camera") : deviceRead("audio");
-    el.value = v || deviceChoice(el, saved) || "";
-    if (el.selectedIndex < 0) el.selectedIndex = 0;
+    const keep = v && Array.from(el.options).some((o) => o.value === v);
+    el.value = keep ? v : deviceChoice(el, saved, kind);
   }
 }
 $2("#device").addEventListener("change", (e) => deviceStore("camera", e.target.value || null));

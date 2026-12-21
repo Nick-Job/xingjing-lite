@@ -5,9 +5,9 @@
 <aside><nav aria-label="控制面板"><button aria-pressed="true">直播</button><button>表演</button><button>灯光</button><button>角色</button></nav><div class="panel" id="live">
 
 <button class="toggle" id="cam" disabled aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></svg>摄像头面捕<i></i></button>
-<div class="pair"><select id="device" aria-label="摄像头"><option value="">默认摄像头</option></select><button id="cal" disabled>校准</button></div>
+<div class="pair"><select id="device" aria-label="摄像头"><option value="">正在读取摄像头…</option></select><button id="cal" disabled>校准</button></div>
 <button class="toggle" id="mic" disabled aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3M8 22h8"/></svg>麦克风口型<i></i></button>
-<div class="pair"><select id="audio" aria-label="麦克风"><option value="">默认麦克风</option></select><div id="meter" title="麦克风音量"><b></b></div></div>
+<div class="pair"><select id="audio" aria-label="麦克风"><option value="">正在读取麦克风…</option></select><div id="meter" title="麦克风音量"><b></b></div></div>
 <label id="gainrow" hidden>麦克风增益 <input id="gain" type="range" min="0.4" max="4" step="0.05" value="1.45"><output>1.45×</output></label><p id="help" role="status">可单独开启麦克风说话，也可以同时使用摄像头捕捉表情。</p>
 <hr><button class="toggle" id="scene" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>键鼠展示 <small>Mac · 63 键</small><i></i></button>
 <div id="padOptions" hidden><div class="line"><small>当前网页 · 按键可见</small><button id="floatKey" class="mini" aria-pressed="true">悬浮键帽</button></div><button class="toggle" id="typing" aria-pressed="false">跨应用打字提示 <small>Mac</small><i></i></button><small id="typingInfo" role="status">其他窗口打字时浮起 •••，不读取具体键位。</small></div>

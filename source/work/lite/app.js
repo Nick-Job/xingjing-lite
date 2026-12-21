@@ -34,23 +34,44 @@ for(const [name,color] of Object.entries({'雾蓝':'#dce8fb','薄荷':'#d7eddb',
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen()
 onkeydown=e=>{if(e.target.matches('input,select,textarea')||e.repeat||e.ctrlKey||e.metaKey||output)return;if($('#scene').getAttribute('aria-pressed')==='true')return;if(e.code==='KeyF')$('#full').click();if(e.code==='KeyC')cal.click()}
 $('#obs').onclick=async()=>{const link=location.origin+'/?obs';try{await navigator.clipboard.writeText(link);note('链接已复制。请在 OBS 添加浏览器源并粘贴，使用时保持此页打开。',8000)}catch{prompt('OBS 浏览器源',link)}}
-const deviceStore=(key,value)=>{try{value===undefined?localStorage.removeItem('xingjing:'+key):localStorage.setItem('xingjing:'+key,JSON.stringify(value))}catch{}},deviceRead=key=>{try{return JSON.parse(localStorage.getItem('xingjing:'+key))??''}catch{return ''}},preferredCameraName='HIK 2K Camera',preferredCamera=d=>d.label.includes(preferredCameraName)
-function deviceChoice(el,saved){
- const ids=Array.from(el.options).slice(1).map(o=>o.value)
- if(saved&&ids.includes(saved))return saved
- const hik=Array.from(el.options).find(o=>o.textContent.includes(preferredCameraName))
- if(hik)return hik.value
- return ''
+const deviceStore=(key,value)=>{try{localStorage.setItem('xingjing:'+key,JSON.stringify(value??''))}catch{}},deviceRead=key=>{try{return JSON.parse(localStorage.getItem('xingjing:'+key))??''}catch{return ''}},
+ preferredCameraName='HIK 2K Camera',preferredMicrophone=/HECATE|headset|headphone|earphone|耳机/i
+function deviceChoice(el,saved,kind){
+ const options=Array.from(el.options).filter(o=>o.value&&o.value!=='default')
+ if(saved&&options.some(o=>o.value===saved))return saved
+ const preferred=kind==='videoinput'
+  ?options.find(o=>o.textContent.includes(preferredCameraName))
+  :options.find(o=>preferredMicrophone.test(o.textContent))
+ return (preferred||options[0])?.value||''
 }
+let deviceJob=0,deviceTimer=0,deviceDelay=600
 async function devices(){
- const list=await navigator.mediaDevices?.enumerateDevices().catch(()=>[])||[]
+ if(output)return
+ const job=++deviceJob,media=navigator.mediaDevices
+ clearTimeout(deviceTimer)
+ // Device discovery can block on a system camera/microphone provider. Never leave
+ // the selects stuck on a placeholder: retry until the real device list arrives.
+ const probing=media?.enumerateDevices?.()
+ const list=await Promise.race([probing?probing.catch(()=>null):Promise.resolve(null),new Promise(r=>setTimeout(()=>r(null),1200))])
+ if(job!==deviceJob)return
+ if(!Array.isArray(list)){
+  deviceDelay=Math.min(3000,Math.round(deviceDelay*1.5))
+  clearTimeout(deviceTimer)
+  deviceTimer=setTimeout(devices,deviceDelay)
+  return
+ }
+ deviceDelay=600
  for(const [sel,kind] of [['#device','videoinput'],['#audio','audioinput']]){
- const el=$(sel),v=el.value;el.length=1
- for(const d of list)if(d.kind===kind&&d.deviceId&&d.deviceId!=='default')el.add(new Option(d.label||'设备 '+el.length,d.deviceId))
- // 只在设备列表为空时用保存值；否则优先保留当前选择（避免反复重排）
- const saved=kind==='videoinput'?deviceRead('camera'):deviceRead('audio')
- el.value=(v||deviceChoice(el,saved))||''
- if(el.selectedIndex<0)el.selectedIndex=0
+  const el=$(sel),v=el.value
+  const found=list.filter(d=>d.kind===kind&&d.deviceId&&d.deviceId!=='default')
+  // Real devices supersede the loading option; a disappeared saved device falls
+  // back to the preferred HIK camera / headset mic, never implicitly to "default".
+  if(!found.length)continue
+  el.length=0
+  for(const d of found)el.add(new Option(d.label||'设备 '+el.length,d.deviceId))
+  const saved=kind==='videoinput'?deviceRead('camera'):deviceRead('audio')
+  const keep=v&&Array.from(el.options).some(o=>o.value===v)
+  el.value=keep?v:deviceChoice(el,saved,kind)
  }
 }
 $('#device').addEventListener('change',e=>deviceStore('camera',e.target.value||null))
