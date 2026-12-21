@@ -9,8 +9,8 @@ module.exports=(win,hooks={})=>{
  let heldKeys=new Set(),pointerButtons=0,pointerLast='',pointerTimer=null
  const tray=new Tray(isWindows?nativeImage.createFromPath(path.join(__dirname,'tray.png')):nativeImage.createEmpty())
  function display(){
-  if(tray.isDestroyed())return
-  const status='✦ 星镜'+(keys?' A–Z':'')+(pointer?' 鼠标':'')
+ if(tray.isDestroyed())return
+  const status='✦ 星镜'+(keys?' 键盘':'')+(pointer?' 鼠标':'')
   if(isWindows)tray.setToolTip(status)
   else tray.setTitle(status)
   const items=[
@@ -102,8 +102,7 @@ module.exports=(win,hooks={})=>{
  }
  function emitKeys(force=false){
   if(!hookStarted||(!force&&win.isFocused()))return
-  const order='QWERTYUIOPASDFGHJKLZXCVBNM'
-  broadcastKeys([...heldKeys].sort((a,b)=>order.indexOf(a)-order.indexOf(b)))
+  broadcastKeys([...heldKeys].sort())
  }
  function buttonBit(button){return button===1?1:button===2?2:button===3?4:0}
  function handleNative(message){
@@ -123,11 +122,13 @@ module.exports=(win,hooks={})=>{
    return
   }
   if(type==='K'){
-   const letter=message.charAt(2),down=message.charAt(4)==='1'
+   const [,code,state]=message.split(',')
+   if(!code||(state!=='1'&&state!=='0'))return
+   const down=state==='1'
    if(down){
-    if(heldKeys.has(letter))return
-    heldKeys.add(letter)
-   }else if(!heldKeys.delete(letter))return
+    if(heldKeys.has(code))return
+    heldKeys.add(code)
+   }else if(!heldKeys.delete(code))return
    emitKeys()
    return
   }
@@ -165,17 +166,19 @@ module.exports=(win,hooks={})=>{
    try{uiohook=require('uiohook-napi')}catch{failure(3);return Promise.resolve(false)}
   }
   if(!hookListeners){
-   const letterByCode=new Map(Object.entries(uiohook.UiohookKey).filter(([name])=>/^[A-Z]$/.test(name)).map(([name,code])=>[code,name]))
+   const aliases={Ctrl:'ControlLeft',CtrlRight:'ControlRight',Shift:'ShiftLeft',ShiftRight:'ShiftRight',Alt:'AltLeft',AltRight:'AltRight',Meta:'MetaLeft',MetaRight:'MetaRight'}
+   const domCode=name=>/^[A-Z]$/.test(name)?'Key'+name:/^\d$/.test(name)?'Digit'+name:aliases[name]||name
+   const codeByKeycode=new Map(Object.entries(uiohook.UiohookKey).map(([name,code])=>[code,domCode(name)]))
    uiohook.uIOhook.on('keydown',event=>{
     if(!hookStarted)return
-    const letter=letterByCode.get(event.keycode)
-    if(!letter||heldKeys.has(letter))return
-    heldKeys.add(letter);emitKeys()
+    const code=codeByKeycode.get(event.keycode)
+    if(!code||heldKeys.has(code))return
+    heldKeys.add(code);emitKeys()
    })
    uiohook.uIOhook.on('keyup',event=>{
     if(!hookStarted)return
-    const letter=letterByCode.get(event.keycode)
-    if(!letter||!heldKeys.delete(letter))return
+    const code=codeByKeycode.get(event.keycode)
+    if(!code||!heldKeys.delete(code))return
     emitKeys()
    })
    uiohook.uIOhook.on('mousedown',event=>{

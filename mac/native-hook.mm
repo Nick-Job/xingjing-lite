@@ -2,6 +2,7 @@
 #include <node_api.h>
 #include <ApplicationServices/ApplicationServices.h>
 #include <Carbon/Carbon.h>
+#include "keymap.h"
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -18,6 +19,18 @@ napi_threadsafe_function delivery=nullptr;
 CFRunLoopRef captureLoop=nullptr;
 CFMachPortRef eventTap=nullptr;
 auto lastMove=std::chrono::steady_clock::now()-std::chrono::milliseconds(20);
+struct ModifierKey{
+  int64_t code;
+  const char* name;
+  bool down;
+};
+ModifierKey modifierKeys[]={
+  {kVK_Shift,"ShiftLeft",false},{kVK_RightShift,"ShiftRight",false},
+  {kVK_Control,"ControlLeft",false},{kVK_RightControl,"ControlRight",false},
+  {kVK_Option,"AltLeft",false},{kVK_RightOption,"AltRight",false},
+  {kVK_Command,"MetaLeft",false},{kVK_RightCommand,"MetaRight",false},
+  {kVK_CapsLock,"CapsLock",false}
+};
 
 void deliver(napi_env env,napi_value callback,void*,void* data){
   char* message=static_cast<char*>(data);
@@ -38,35 +51,25 @@ void send(const char* message){
   if(napi_call_threadsafe_function(delivery,copy,napi_tsfn_nonblocking)!=napi_ok)std::free(copy);
 }
 
-char letterForCode(int64_t code){
-  switch(code){
-    case 0:return 'A';
-    case 11:return 'B';
-    case 8:return 'C';
-    case 2:return 'D';
-    case 14:return 'E';
-    case 3:return 'F';
-    case 5:return 'G';
-    case 4:return 'H';
-    case 34:return 'I';
-    case 38:return 'J';
-    case 40:return 'K';
-    case 37:return 'L';
-    case 46:return 'M';
-    case 45:return 'N';
-    case 31:return 'O';
-    case 35:return 'P';
-    case 12:return 'Q';
-    case 15:return 'R';
-    case 1:return 'S';
-    case 17:return 'T';
-    case 32:return 'U';
-    case 9:return 'V';
-    case 13:return 'W';
-    case 7:return 'X';
-    case 16:return 'Y';
-    case 6:return 'Z';
-    default:return 0;
+void sendKey(const char* name,bool down){
+  char message[48];
+  std::snprintf(message,sizeof(message),"K,%s,%c",name,down?'1':'0');
+  send(message);
+}
+
+void clearModifiers(){
+  for(auto& key:modifierKeys)key.down=false;
+}
+
+// Modifier keys emit kCGEventFlagsChanged instead of key down/up. Read the
+// hardware state so left/right modifiers and Caps Lock release are accurate.
+void syncModifiers(){
+  for(auto& key:modifierKeys){
+    const bool down=CGEventSourceKeyState(kCGEventSourceStateCombinedSessionState,
+      static_cast<CGKeyCode>(key.code));
+    if(down==key.down)continue;
+    key.down=down;
+    sendKey(key.name,down);
   }
 }
 
@@ -84,20 +87,33 @@ bool buttonEvent(CGEventType type,int& button,bool& down){
 
 CGEventRef receive(CGEventTapProxy,CGEventType type,CGEventRef event,void*){
   if(type==kCGEventTapDisabledByTimeout||type==kCGEventTapDisabledByUserInput){
+    clearModifiers();
     if(eventTap)CGEventTapEnable(eventTap,true);
     send("R");
     return event;
   }
-  if(type==kCGEventKeyDown||type==kCGEventKeyUp){
+  if(type==kCGEventKeyDown||type==kCGEventKeyUp||type==kCGEventFlagsChanged){
     if(IsSecureEventInputEnabled()){
+      clearModifiers();
       if(!secureReset.exchange(true))send("R");
       return event;
     }
     secureReset=false;
-    char letter=letterForCode(CGEventGetIntegerValueField(event,kCGKeyboardEventKeycode));
-    if(!letter||(type==kCGEventKeyDown&&CGEventGetIntegerValueField(event,kCGKeyboardEventAutorepeat)))return event;
-    char message[]={'K',',',letter,',',type==kCGEventKeyDown?'1':'0','\0'};
-    send(message);
+    if(type==kCGEventFlagsChanged){
+      syncModifiers();
+      return event;
+    }
+    if(type==kCGEventKeyDown&&CGEventGetIntegerValueField(event,kCGKeyboardEventAutorepeat))return event;
+    const int64_t code=CGEventGetIntegerValueField(event,kCGKeyboardEventKeycode);
+    const char* name=keyCodeName(code);
+    if(!name)return event;
+    for(auto& key:modifierKeys){
+      if(key.code!=code)continue;
+      if(type==kCGEventKeyDown&&!key.down){key.down=true;sendKey(name,true);}
+      if(type==kCGEventKeyUp&&key.down){key.down=false;sendKey(name,false);}
+      return event;
+    }
+    sendKey(name,type==kCGEventKeyDown);
     return event;
   }
   int button=0;bool down=false;
@@ -119,9 +135,11 @@ CGEventRef receive(CGEventTapProxy,CGEventType type,CGEventRef event,void*){
 
 void timer(CFRunLoopTimerRef,void*){
   if(IsSecureEventInputEnabled()){
+    clearModifiers();
     if(!secureReset.exchange(true))send("R");
   }else{
     secureReset=false;
+    syncModifiers();
   }
 }
 
@@ -135,7 +153,8 @@ void capture(){
   const CGEventType types[]={
     kCGEventKeyDown,kCGEventKeyUp,kCGEventLeftMouseDown,kCGEventLeftMouseUp,
     kCGEventRightMouseDown,kCGEventRightMouseUp,kCGEventOtherMouseDown,kCGEventOtherMouseUp,
-    kCGEventMouseMoved,kCGEventLeftMouseDragged,kCGEventRightMouseDragged,kCGEventOtherMouseDragged
+    kCGEventMouseMoved,kCGEventLeftMouseDragged,kCGEventRightMouseDragged,kCGEventOtherMouseDragged,
+    kCGEventFlagsChanged
   };
   for(CGEventType type:types)mask|=CGEventMaskBit(type);
   eventTap=CGEventTapCreate(kCGHIDEventTap,kCGHeadInsertEventTap,kCGEventTapOptionListenOnly,mask,receive,nullptr);
@@ -155,7 +174,8 @@ void capture(){
   }
   captureLoop=CFRunLoopGetCurrent();
   CFRunLoopAddSource(captureLoop,source,kCFRunLoopCommonModes);
-  CFRunLoopTimerRef secureTimer=CFRunLoopTimerCreate(kCFAllocatorDefault,CFAbsoluteTimeGetCurrent()+0.25,0.25,0,0,timer,nullptr);
+  clearModifiers();
+  CFRunLoopTimerRef secureTimer=CFRunLoopTimerCreate(kCFAllocatorDefault,CFAbsoluteTimeGetCurrent()+0.04,0.04,0,0,timer,nullptr);
   if(secureTimer)CFRunLoopAddTimer(captureLoop,secureTimer,kCFRunLoopCommonModes);
   CGEventTapEnable(eventTap,true);
   if(!CGEventTapIsEnabled(eventTap)){

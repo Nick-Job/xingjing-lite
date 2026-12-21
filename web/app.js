@@ -180,8 +180,9 @@ function keyboardScene(output2, ui2) {
   const held = /* @__PURE__ */ new Map(), touches = /* @__PURE__ */ new Map(), animation = /* @__PURE__ */ new Map(), globalKeys = /* @__PURE__ */ new Set();
   addEventListener("xingjing-global-keys", (e) => {
     globalKeys.clear();
-    for (const letter of Array.isArray(e.detail) ? e.detail : []) {
-      const id = byCode.get("Key" + String(letter).toUpperCase());
+    for (const value of Array.isArray(e.detail) ? e.detail : []) {
+      const code = String(value);
+      const id = byCode.get(/^[A-Z]$/i.test(code) ? "Key" + code.toUpperCase() : code);
       if (id !== void 0) globalKeys.add(id);
     }
     previous = "";

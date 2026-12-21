@@ -132,8 +132,9 @@ export function keyboardScene(output,ui){
  const held=new Map(),touches=new Map(),animation=new Map(),globalKeys=new Set()
  addEventListener('xingjing-global-keys',e=>{
   globalKeys.clear()
-  for(const letter of Array.isArray(e.detail)?e.detail:[]){
-   const id=byCode.get('Key'+String(letter).toUpperCase())
+  for(const value of Array.isArray(e.detail)?e.detail:[]){
+   const code=String(value)
+   const id=byCode.get(/^[A-Z]$/i.test(code)?'Key'+code.toUpperCase():code)
    if(id!==undefined)globalKeys.add(id)
   }
   previous=''

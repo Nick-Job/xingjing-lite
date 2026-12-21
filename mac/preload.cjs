@@ -60,7 +60,7 @@ if(location.origin==='http://127.0.0.1:5218'&&!location.search){
   if(sceneLabel)sceneLabel.textContent=isWindows?'Windows · 63 键':'Mac · 63 键'
   $('#padOptions small').textContent='星镜窗口 · 63 键'
   btn.remove()
-  info.textContent='全局键盘 A–Z 与全局鼠标已自动联动；输入隐私内容前请退出星镜。'
+  info.textContent='全局键盘 63 键与全局鼠标已自动联动；输入隐私内容前请退出星镜。'
   const obs=$('#obs'),pair=document.createElement('div'),capture=document.createElement('button'),captureBg=document.createElement('button'),note=document.createElement('p')
   const captureStyle=document.createElement('style')
   captureStyle.textContent='#captureWindow{width:auto;flex:1;white-space:nowrap}#captureBackground{width:auto;white-space:nowrap}'
