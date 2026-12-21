@@ -46,7 +46,8 @@ chmod +x "$resources/keycaps"
 clang -arch arm64 -arch x86_64 -O2 source/work/lite/typing.c -framework CoreGraphics -o "$resources/typing-mac"
 chmod +x "$resources/typing-mac"
 cp mac/desktop.cjs mac/preload.cjs mac/media.cjs mac/visualizer.cjs mac/tray.png "$resources/"
-cp mac/Icon.icns "$app/Contents/Resources/electron.icns"
+cp mac/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+cp mac/Assets.car "$app/Contents/Resources/Assets.car"
 cp server.cjs "$resources/server.cjs"
 printf '\nmodule.exports=server\n' >> "$resources/server.cjs"
 python3 - "$root/web" "$resources/web" <<'PY'
@@ -66,6 +67,8 @@ info.update({
   'CFBundleDisplayName':'星镜',
   'CFBundleName':'星镜',
   'CFBundleIdentifier':'studio.xingjing.desktop',
+  'CFBundleIconName':'AppIcon',
+  'CFBundleIconFile':'AppIcon',
   'CFBundleShortVersionString':'1.3.3',
   'CFBundleVersion':'133',
   'NSCameraUsageDescription':'在本机捕捉角色表情',
