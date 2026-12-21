@@ -117,6 +117,7 @@ function bubble(c,key,progress,opacity,places){
 }
 export function keyboardScene(output,ui){
  const $=s=>document.querySelector(s),toggle=$('#scene'),floating=$('#floatKey')
+ const sceneZoom=()=>Math.max(.6,Math.min(1.6,Number(ui.sceneZoom?.())||1)),padScale=()=>Math.max(.5,Math.min(1.5,Number(ui.padScale?.())||1))
  const layer=document.createElement('canvas'),cache=document.createElement('canvas'),c=layer.getContext('2d')
  layer.style.pointerEvents='none';layer.hidden=true;$('canvas').after(layer)
  let activitySocket,pulseAt=-Infinity
@@ -178,7 +179,7 @@ export function keyboardScene(output,ui){
   const stage=$('#stage')
   stage.addEventListener('pointerdown',e=>{
    if(!enabled||e.button||stage.classList.contains('edit')||e.target.localName!=='canvas')return
-   const zoom=Math.max(.6,Math.min(1.6,Number(ui.sceneZoom?.())||1))
+   const zoom=sceneZoom()*padScale()
    const r=layer.getBoundingClientRect(),k=Math.min(r.width/1120,r.height/1032)*zoom
    const {x:u,y:v}=deskPoint((e.clientX-r.left-r.width/2)/k+560,(e.clientY-r.top-r.height/2)/k+500)
    const id=keys.findIndex(key=>{
@@ -229,19 +230,20 @@ export function keyboardScene(output,ui){
  function paint(now){
   if(!state)return
   const screen=$('canvas'),w=screen.width,h=screen.height
-  const zoom=Math.max(.6,Math.min(1.6,Number(ui.sceneZoom?.())||1))
+  const zoom=sceneZoom(),pad=padScale()
   const scaledK=Math.min(w/1120,h/1032)*zoom,stage=$('#stage')
   if(stage.dataset.sceneZoom!==String(zoom))stage.dataset.sceneZoom=String(zoom)
-  const signature=[w,h,zoom,state.x.toFixed(3),state.y.toFixed(3),state.b,state.show,state.keys.join('-')].join()
+  const signature=[w,h,zoom,pad,state.x.toFixed(3),state.y.toFixed(3),state.b,state.show,state.keys.join('-')].join()
   const moving=state.typing!=null||[...animation.values()].some(a=>a.end||now-a.start<160)
   if(!moving&&signature===previous)return
   previous=moving?'':signature
-  if(cache.width!==w||cache.height!==h||cache.zoom!==zoom||!cache.ready){
+  if(cache.width!==w||cache.height!==h||cache.zoom!==zoom||cache.pad!==pad||!cache.ready){
    cache.width=layer.width=w;cache.height=layer.height=h
-   const b=cache.getContext('2d');b.setTransform(scaledK,0,0,scaledK,w/2-560*scaledK,h/2-500*scaledK);base(b);cache.zoom=zoom;cache.ready=true
+   const b=cache.getContext('2d'),k=scaledK*pad;b.setTransform(k,0,0,k,w/2-560*k,h/2-500*k);base(b);cache.zoom=zoom;cache.pad=pad;cache.ready=true
   }
+  const k=scaledK*pad
   c.resetTransform();c.clearRect(0,0,w,h);c.drawImage(cache,0,0)
-  c.setTransform(scaledK,0,0,scaledK,w/2-560*scaledK,h/2-500*scaledK)
+  c.setTransform(k,0,0,k,w/2-560*k,h/2-500*k)
   mouse(c,state.x,state.y,state.b)
   for(const id of state.keys)if(keys[id])cap(c,keys[id],true)
   const places=[]

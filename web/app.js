@@ -160,6 +160,7 @@ function bubble(c, key, progress, opacity, places) {
 }
 function keyboardScene(output2, ui2) {
   const $3 = (s) => document.querySelector(s), toggle2 = $3("#scene"), floating = $3("#floatKey");
+  const sceneZoom = () => Math.max(0.6, Math.min(1.6, Number(ui2.sceneZoom?.()) || 1)), padScale = () => Math.max(0.5, Math.min(1.5, Number(ui2.padScale?.()) || 1));
   const layer = document.createElement("canvas"), cache2 = document.createElement("canvas"), c = layer.getContext("2d");
   layer.style.pointerEvents = "none";
   layer.hidden = true;
@@ -251,7 +252,7 @@ function keyboardScene(output2, ui2) {
     const stage3 = $3("#stage");
     stage3.addEventListener("pointerdown", (e) => {
       if (!enabled || e.button || stage3.classList.contains("edit") || e.target.localName !== "canvas") return;
-      const zoom = Math.max(0.6, Math.min(1.6, Number(ui2.sceneZoom?.()) || 1));
+      const zoom = sceneZoom() * padScale();
       const r = layer.getBoundingClientRect(), k = Math.min(r.width / 1120, r.height / 1032) * zoom;
       const { x: u, y: v } = deskPoint((e.clientX - r.left - r.width / 2) / k + 560, (e.clientY - r.top - r.height / 2) / k + 500);
       const id = keys.findIndex((key) => {
@@ -310,26 +311,28 @@ function keyboardScene(output2, ui2) {
   function paint(now) {
     if (!state) return;
     const screen = $3("canvas"), w = screen.width, h = screen.height;
-    const zoom = Math.max(0.6, Math.min(1.6, Number(ui2.sceneZoom?.()) || 1));
+    const zoom = sceneZoom(), pad2 = padScale();
     const scaledK = Math.min(w / 1120, h / 1032) * zoom, stage3 = $3("#stage");
     if (stage3.dataset.sceneZoom !== String(zoom)) stage3.dataset.sceneZoom = String(zoom);
-    const signature = [w, h, zoom, state.x.toFixed(3), state.y.toFixed(3), state.b, state.show, state.keys.join("-")].join();
+    const signature = [w, h, zoom, pad2, state.x.toFixed(3), state.y.toFixed(3), state.b, state.show, state.keys.join("-")].join();
     const moving = state.typing != null || [...animation.values()].some((a) => a.end || now - a.start < 160);
     if (!moving && signature === previous) return;
     previous = moving ? "" : signature;
-    if (cache2.width !== w || cache2.height !== h || cache2.zoom !== zoom || !cache2.ready) {
+    if (cache2.width !== w || cache2.height !== h || cache2.zoom !== zoom || cache2.pad !== pad2 || !cache2.ready) {
       cache2.width = layer.width = w;
       cache2.height = layer.height = h;
-      const b = cache2.getContext("2d");
-      b.setTransform(scaledK, 0, 0, scaledK, w / 2 - 560 * scaledK, h / 2 - 500 * scaledK);
+      const b = cache2.getContext("2d"), k2 = scaledK * pad2;
+      b.setTransform(k2, 0, 0, k2, w / 2 - 560 * k2, h / 2 - 500 * k2);
       base(b);
       cache2.zoom = zoom;
+      cache2.pad = pad2;
       cache2.ready = true;
     }
+    const k = scaledK * pad2;
     c.resetTransform();
     c.clearRect(0, 0, w, h);
     c.drawImage(cache2, 0, 0);
-    c.setTransform(scaledK, 0, 0, scaledK, w / 2 - 560 * scaledK, h / 2 - 500 * scaledK);
+    c.setTransform(k, 0, 0, k, w / 2 - 560 * k, h / 2 - 500 * k);
     mouse(c, state.x, state.y, state.b);
     for (const id of state.keys) if (keys[id]) cap(c, keys[id], true);
     const places = [];
@@ -6422,9 +6425,11 @@ function slide(parent, label, obj, key, min, max2, step, cb, unit2 = "%") {
 var names = { neutral: "\u81EA\u7136", smile: "\u5FAE\u7B11", shy: "\u5BB3\u7F9E", surprise: "\u60CA\u8BB6", halfLidded: "\u534A\u772F", angry: "\u751F\u6C14", sad: "\u96BE\u8FC7", wink: "\u7728\u773C" };
 var moves = { nod: "\u70B9\u5934", tilt: "\u6B6A\u5934", think: "\u601D\u8003", giggle: "\u5077\u7B11", surprise: "\u5413\u4E00\u8DF3", shy: "\u5BB3\u7F9E", no: "\u6447\u5934", wink: "\u7728\u773C", greet: "\u6253\u62DB\u547C", lookAround: "\u73AF\u987E", glance: "\u4FA7\u76EE", sway: "\u6447\u6446", sigh: "\u53F9\u6C14", doze: "\u6253\u76F9", stretch: "\u4F38\u61D2\u8170", lean: "\u9760\u8FD1", hum: "\u54FC\u6B4C", tap: "\u6253\u62CD\u5B50", readNote: "\u770B\u7B14\u8BB0", waiting: "\u7B49\u5F85", spaceOut: "\u53D1\u5446" };
 var clampSceneZoom = (value) => Math.max(0.6, Math.min(1.6, Number.isFinite(Number(value)) ? Number(value) : 1));
+var PAD_SCALE_DEFAULT = 0.9;
+var clampPadScale = (value) => Math.max(0.5, Math.min(1.5, Number.isFinite(Number(value)) ? Number(value) : PAD_SCALE_DEFAULT));
 function studio(output2, camera2, swap) {
   let avatar, pkg, bytes, model = "default", busy = false, tab = 0, expression = "neutral", overlays = [], auto = true, sway = 1, manual = false, testing = false, lipTimer, latest = "", activeLight = 0, dirty = false;
-  const library = read("models", {}), slots = read("lights", []), light = { ...DEFAULT_LIGHTING }, lip = {}, view = { zoom: 1, x: 0, y: 0, sceneZoom: clampSceneZoom(read("sceneZoom", 1)) }, options = { mirror: true, sensitivity: 1.16, smoothing: 0.22, bodyTracking: false, armsTracking: false }, svg = $("#handles");
+  const library = read("models", {}), slots = read("lights", []), light = { ...DEFAULT_LIGHTING }, lip = {}, view = { zoom: 1, x: 0, y: 0, sceneZoom: clampSceneZoom(read("sceneZoom", 1)), padScale: clampPadScale(read("padScale", PAD_SCALE_DEFAULT)) }, options = { mirror: true, sensitivity: 1.16, smoothing: 0.22, bodyTracking: false, armsTracking: false }, svg = $("#handles");
   const state = { options, vowels: true, get auto() {
     return auto;
   }, get manual() {
@@ -6435,7 +6440,7 @@ function studio(output2, camera2, swap) {
     return !output2 && tab === 3 && $("#rigBox").open;
   }, get id() {
     return model;
-  }, sceneZoom: () => view.sceneZoom };
+  }, sceneZoom: () => view.sceneZoom, padScale: () => view.padScale };
   function updateTabs(i2) {
     if (i2 === 3 && $("#scene").getAttribute("aria-pressed") === "true") $("#scene").click();
     tab = i2;
@@ -6795,6 +6800,24 @@ function studio(output2, camera2, swap) {
     viewport();
   };
   sceneZoomLine.append(sceneZoomReset);
+  const syncPadScale = slide("#padOptions", "\u952E\u9F20\u7F29\u653E", view, "padScale", 0.5, 1.5, 0.05, () => {
+    save("padScale", view.padScale);
+  }, "%");
+  const padScaleLine = $("#padOptions").lastElementChild, padScaleReset = document.createElement("button");
+  padScaleLine.querySelector("input").id = "padScale";
+  padScaleLine.querySelector("input").setAttribute("aria-label", "\u952E\u76D8\u548C\u9F20\u6807\u5355\u72EC\u7F29\u653E");
+  padScaleLine.querySelector("span").id = "padScaleValue";
+  padScaleLine.classList.add("scene-scale");
+  padScaleReset.id = "padScaleReset";
+  padScaleReset.className = "mini";
+  padScaleReset.textContent = "\u590D\u4F4D";
+  padScaleReset.title = "\u6062\u590D\u9ED8\u8BA4 90%";
+  padScaleReset.onclick = () => {
+    view.padScale = PAD_SCALE_DEFAULT;
+    syncPadScale();
+    save("padScale", view.padScale);
+  };
+  padScaleLine.append(padScaleReset);
   if (!output2) addEventListener("beforeunload", (e) => {
     if (dirty) {
       e.preventDefault();
@@ -7038,7 +7061,9 @@ function studio(output2, camera2, swap) {
     if (msg.view) {
       Object.assign(view, msg.view);
       view.sceneZoom = clampSceneZoom(view.sceneZoom);
+      view.padScale = clampPadScale(view.padScale);
       syncSceneZoom();
+      syncPadScale();
       viewport();
     }
   };

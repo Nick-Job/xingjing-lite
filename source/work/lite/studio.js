@@ -16,10 +16,12 @@ function slide(parent,label,obj,key,min,max,step,cb,unit='%'){
 const names={neutral:'自然',smile:'微笑',shy:'害羞',surprise:'惊讶',halfLidded:'半眯',angry:'生气',sad:'难过',wink:'眨眼'}
 const moves={nod:'点头',tilt:'歪头',think:'思考',giggle:'偷笑',surprise:'吓一跳',shy:'害羞',no:'摇头',wink:'眨眼',greet:'打招呼',lookAround:'环顾',glance:'侧目',sway:'摇摆',sigh:'叹气',doze:'打盹',stretch:'伸懒腰',lean:'靠近',hum:'哼歌',tap:'打拍子',readNote:'看笔记',waiting:'等待',spaceOut:'发呆'}
 const clampSceneZoom=value=>Math.max(.6,Math.min(1.6,Number.isFinite(Number(value))?Number(value):1))
+const PAD_SCALE_DEFAULT=.9
+const clampPadScale=value=>Math.max(.5,Math.min(1.5,Number.isFinite(Number(value))?Number(value):PAD_SCALE_DEFAULT))
 export function studio(output,camera,swap){
  let avatar,pkg,bytes,model='default',busy=false,tab=0,expression='neutral',overlays=[],auto=true,sway=1,manual=false,testing=false,lipTimer,latest='',activeLight=0,dirty=false
- const library=read('models',{}),slots=read('lights',[]),light={...DEFAULT_LIGHTING},lip={},view={zoom:1,x:0,y:0,sceneZoom:clampSceneZoom(read('sceneZoom',1))},options={mirror:true,sensitivity:1.16,smoothing:.22,bodyTracking:false,armsTracking:false},svg=$('#handles')
- const state={options,vowels:true,get auto(){return auto},get manual(){return manual},get testing(){return testing},get editing(){return !output&&tab===3&&$('#rigBox').open},get id(){return model},sceneZoom:()=>view.sceneZoom}
+ const library=read('models',{}),slots=read('lights',[]),light={...DEFAULT_LIGHTING},lip={},view={zoom:1,x:0,y:0,sceneZoom:clampSceneZoom(read('sceneZoom',1)),padScale:clampPadScale(read('padScale',PAD_SCALE_DEFAULT))},options={mirror:true,sensitivity:1.16,smoothing:.22,bodyTracking:false,armsTracking:false},svg=$('#handles')
+ const state={options,vowels:true,get auto(){return auto},get manual(){return manual},get testing(){return testing},get editing(){return !output&&tab===3&&$('#rigBox').open},get id(){return model},sceneZoom:()=>view.sceneZoom,padScale:()=>view.padScale}
  function updateTabs(i){
   if(i===3&&$('#scene').getAttribute('aria-pressed')==='true')$('#scene').click()
   tab=i;all('nav button').forEach((b,j)=>press(b,j===i));all('.panel').forEach((p,j)=>p.hidden=i!==j)
@@ -175,6 +177,14 @@ export function studio(output,camera,swap){
  sceneZoomReset.id='sceneZoomReset';sceneZoomReset.className='mini';sceneZoomReset.textContent='复位';sceneZoomReset.title='恢复 100%'
  sceneZoomReset.onclick=()=>{view.sceneZoom=1;syncSceneZoom();save('sceneZoom',view.sceneZoom);viewport()}
  sceneZoomLine.append(sceneZoomReset)
+ const syncPadScale=slide('#padOptions','键鼠缩放',view,'padScale',.5,1.5,.05,()=>{save('padScale',view.padScale)},'%')
+ const padScaleLine=$('#padOptions').lastElementChild,padScaleReset=document.createElement('button')
+ padScaleLine.querySelector('input').id='padScale';padScaleLine.querySelector('input').setAttribute('aria-label','键盘和鼠标单独缩放')
+ padScaleLine.querySelector('span').id='padScaleValue'
+ padScaleLine.classList.add('scene-scale')
+ padScaleReset.id='padScaleReset';padScaleReset.className='mini';padScaleReset.textContent='复位';padScaleReset.title='恢复默认 90%'
+ padScaleReset.onclick=()=>{view.padScale=PAD_SCALE_DEFAULT;syncPadScale();save('padScale',view.padScale)}
+ padScaleLine.append(padScaleReset)
  if(!output)addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
  if(!output)addEventListener('keydown',e=>{
   if(state.scene||e.target.matches('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!/^(Digit|Numpad)[1-8]$/.test(e.code))return
@@ -299,7 +309,7 @@ export function studio(output,camera,swap){
   if(avatar.expressions.some(e=>e.id===msg.expression))selectFace(msg.expression)
   avatar.setOverlays(msg.overlays||[]);avatar.setSwayGain(msg.sway??1)
   if(parseLighting(msg.light))avatar.setLighting(msg.light)
-  if(msg.view){Object.assign(view,msg.view);view.sceneZoom=clampSceneZoom(view.sceneZoom);syncSceneZoom();viewport()}
+  if(msg.view){Object.assign(view,msg.view);view.sceneZoom=clampSceneZoom(view.sceneZoom);view.padScale=clampPadScale(view.padScale);syncSceneZoom();syncPadScale();viewport()}
  }
  return state
 }
