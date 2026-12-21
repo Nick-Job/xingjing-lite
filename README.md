@@ -18,7 +18,7 @@
 
 ## 桌面版
 
-桌面版使用 Electron 承载星镜界面，并通过系统级只读事件监听提供跨应用联动。macOS 使用原生 Swift `CGEvent` 监听，Windows 使用 N-API 预编译的 `uiohook-napi`。
+桌面版使用 Electron 承载星镜界面，并通过系统级只读事件监听提供跨应用联动。macOS 使用主进程内的原生 N-API `CGEvent` 监听模块，Windows 使用 N-API 预编译的 `uiohook-napi`。
 
 - **全局键盘联动**：启动星镜后自动生效，无开关。在其他应用中按下 A–Z 时，星镜中对应键帽实时弹起；松开后保留约 100ms 再消失。只展示按键状态，不保存输入内容。
 - **全局鼠标联动**：启动星镜后自动生效，无开关。在其他应用中移动鼠标或点击左、中、右键时，桌面上的虚拟鼠标同步移动和按下。
@@ -59,4 +59,4 @@ bash build-release.sh
 
 ## 来源与许可
 
-基于 [Mesh Avatar Studio](https://github.com/shinshin86/mesh-avatar-studio/tree/a1ce643ae4215cbb236e6aead13dd15382add43c) 重构界面与人物，保留 [MIT 许可](Mesh-Avatar-Studio-LICENSE)。全局键鼠的只读事件监听方案参考 [BongoCat](https://github.com/ayangweb/bongocat)，macOS 使用原生 `CGEvent`，Windows 使用 [uiohook-napi](https://github.com/SnosMe/uiohook-napi)（随包附 MIT 许可）。识别模型见 [MediaPipe 说明](web/mp/README.md)，其他依赖许可见 ws-LICENSE 和 fflate-LICENSE。角色及衍生素材单独保留。
+基于 [Mesh Avatar Studio](https://github.com/shinshin86/mesh-avatar-studio/tree/a1ce643ae4215cbb236e6aead13dd15382add43c) 重构界面与人物，保留 [MIT 许可](Mesh-Avatar-Studio-LICENSE)。全局键鼠的只读事件监听方案参考 [BongoCat](https://github.com/ayangweb/bongocat)，macOS 使用主进程内的原生 N-API `CGEvent` 模块，Windows 使用 [uiohook-napi](https://github.com/SnosMe/uiohook-napi)（随包附 MIT 许可）。识别模型见 [MediaPipe 说明](web/mp/README.md)，其他依赖许可见 ws-LICENSE 和 fflate-LICENSE。角色及衍生素材单独保留。

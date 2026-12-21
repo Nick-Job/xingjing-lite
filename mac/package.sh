@@ -8,9 +8,13 @@ if [ ! -f "$resources/desktop.cjs" ]; then
   echo "请先准备包含 Electron 运行时的星镜应用，再传入 .app 路径。" >&2
   exit 1
 fi
-swiftc -O Keycaps.swift -o keycaps
+node_include=$(node -p 'require("path").join(process.execPath,"..","..","include","node")')
+test -f "$node_include/node_api.h"
+arch=$(uname -m)
+[ "$arch" = "arm64" ] || arch=x86_64
+clang++ -arch "$arch" -std=c++17 -O2 -bundle -undefined dynamic_lookup -mmacosx-version-min=12.0 -I"$node_include" native-hook.mm -framework ApplicationServices -framework Carbon -framework CoreFoundation -o "$resources/native-hook.node"
 mkdir -p "$resources/web"
-cp keycaps desktop.cjs preload.cjs media.cjs visualizer.cjs "$resources/"
+cp desktop.cjs preload.cjs media.cjs visualizer.cjs "$resources/"
 cp "$root/server.cjs" "$resources/server.cjs"
 printf '\nmodule.exports=server\n' >> "$resources/server.cjs"
 cp -R "$root/web/." "$resources/web/"

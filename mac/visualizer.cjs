@@ -1,10 +1,12 @@
 const {dialog,app,Tray,nativeImage,Menu,powerMonitor,screen,shell}=require('electron')
-const path=require('path'),spawn=require('child_process').spawn
-const isWindows=process.platform==='win32'
+const path=require('path')
+const isMac=process.platform==='darwin',isWindows=process.platform==='win32'
 module.exports=(win,hooks={})=>{
  const view=win.webContents
  const outputs=new Set()
- let pointer,keys
+ let keys=false,pointer=false
+ let hookStarted=false,hookListeners=false,uiohook=null,nativeHook=null
+ let heldKeys=new Set(),pointerButtons=0,pointerLast='',pointerTimer=null
  const tray=new Tray(isWindows?nativeImage.createFromPath(path.join(__dirname,'tray.png')):nativeImage.createEmpty())
  function display(){
   if(tray.isDestroyed())return
@@ -21,50 +23,34 @@ module.exports=(win,hooks={})=>{
  display()
  if(isWindows)tray.on('click',()=>{if(!win.isDestroyed()){if(win.isMinimized())win.restore();win.show();win.focus()}})
  function send(name,arg){if(!view.isDestroyed())view.send(name,arg)}
- function broadcastOverlay(png){
-  send('overlay',png)
+ function sendAll(name,arg){
+  send(name,arg)
   for(const output of outputs){
-   if(!output.isDestroyed())output.send('overlay',png)
+   if(!output.isDestroyed())output.send(name,arg)
   }
  }
- function broadcastKeys(list){
-  send('global-keys',list)
-  for(const output of outputs){
-   if(!output.isDestroyed())output.send('global-keys',list)
-  }
- }
- let generation=0, asking=false
+ function broadcastKeys(list){sendAll('global-keys',list)}
+ function broadcastPointer(frame){sendAll('pointer-frame',frame)}
+ let asking=false
  let loaded=false
  let quitting=false
- let hookStarted=false, hookListeners=false, uiohook=null
- let heldKeys=new Set(), pointerButtons=0, pointerLast='', pointerTimer=null
- function mouseOff(){
-  if(isWindows){pointer=null;send('pointer-off');display();return}
-  const p=pointer;pointer=null;p?.kill();send('pointer-off');display()
- }
- function off(){
-  if(isWindows){keys=null;heldKeys.clear();send('global-keys',[]);display();return}
-  const p=keys;keys=null;p?.kill();send('stopped');broadcastOverlay('');broadcastKeys([]);display()
- }
  function clearPointer(){
   if(pointerTimer){clearTimeout(pointerTimer);pointerTimer=null}
   pointerButtons=0;pointerLast=''
  }
- function stopWindows(){
-  if(!hookStarted)return
+ function stopHook(){
+  if(!hookStarted)return false
   hookStarted=false
-  try{uiohook?.uIOhook.stop()}catch{}
+  if(isWindows){try{uiohook?.uIOhook.stop()}catch{}}
+  else{try{nativeHook?.stop()}catch{}}
   clearPointer();heldKeys.clear()
+  return true
  }
  function stop(){
-  generation++
-  if(isWindows){
-   const wasRunning=Boolean(keys||pointer)
-   stopWindows();keys=null;pointer=null;clearPointer();heldKeys.clear()
-   if(wasRunning){send('stopped');send('pointer-off');send('global-keys',[]);broadcastOverlay('');broadcastKeys([])}
-   display();return
-  }
-  mouseOff();off()
+  const wasRunning=stopHook()
+  keys=false;pointer=false
+  if(wasRunning){sendAll('stopped');sendAll('pointer-off');broadcastKeys([])}
+  display()
  }
  powerMonitor.on('lock-screen',stop)
  powerMonitor.on('suspend',stop)
@@ -77,8 +63,8 @@ module.exports=(win,hooks={})=>{
  win.on('show',()=>{if(loaded)autoStart()})
  view.on('render-process-gone',stop)
  win.on('closed',()=>{stop();tray.destroy();outputs.clear()})
- if(isWindows){
-  win.on('focus',()=>{if(hookStarted){heldKeys.clear();pointerButtons=0;pointerLast='';send('global-keys',[])}})
+ if(isWindows||isMac){
+  win.on('focus',()=>{if(hookStarted){heldKeys.clear();pointerButtons=0;pointerLast='';broadcastKeys([])}})
   win.on('blur',()=>{if(hookStarted){emitKeys(true);sendPointer(true)}})
  }
  async function failure(code){
@@ -89,34 +75,9 @@ module.exports=(win,hooks={})=>{
     await dialog.showMessageBox(win,{type:'warning',message:'全局键鼠联动未能启动或已中断',detail:'请关闭后重新打开星镜。若仍然失败，请检查安全软件是否阻止了应用。',buttons:['确定']})
     return
    }
-   const result=await dialog.showMessageBox(win,{type:'warning',message:code===2?'星镜需要输入监控权限':'全局联动未能启动或已中断',detail:'在系统设置 → 隐私与安全性 → 输入监控中允许「星镜」。若有旧条目，请核对应用程序中的星镜。授权后退出并重新打开星镜，再开启联动。',buttons:['取消','打开输入监控'],cancelId:0})
+   const result=await dialog.showMessageBox(win,{type:'warning',message:code===2?'星镜需要输入监控权限':'全局联动未能启动或已中断',detail:'在系统设置 → 隐私与安全性 → 输入监控中允许「星镜」。授权后退出并重新打开星镜即可，之后不需要重复授权。',buttons:['取消','打开输入监控'],cancelId:0})
    if(result.response===1)await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent')
   }finally{asking=false}
- }
- function start(mouse){
-  return new Promise(resolve=>{
-   const p=spawn(path.join(__dirname,'keycaps'),[mouse?'mouse':'keyboard'],{stdio:['ignore','pipe','ignore'],windowsHide:true})
-   if(mouse)pointer=p;else keys=p
-   const current=()=>p===(mouse?pointer:keys)
-   let ready=false,pending,last=-1
-   const timeout=setTimeout(()=>p.kill(),30000)
-   const flush=mouse&&setInterval(()=>{if(pending&&current()){send('pointer-frame',pending);pending=null}},16)
-   function end(code){
-    clearInterval(flush);clearTimeout(timeout)
-    if(current()){if(mouse)mouseOff();else off();failure(code)}
-    resolve(false)
-   }
-   p.once('close',end);p.once('error',end)
-   require('readline').createInterface({input:p.stdout}).on('line',line=>{
-    if(!current())return
-    if(line==='ready'){clearTimeout(timeout);ready=true;display();resolve(true);return}
-    if(!ready)return
-    if(!mouse){if(!win.isFocused())broadcastOverlay(line);return}
-    const next=JSON.parse(line)
-    if(next[2]!==last){last=next[2];pending=null;send('pointer-frame',next)}
-    else pending=next
-   })
-  })
  }
  function clampPointer(value){
   return Math.max(0,Math.min(1000,Math.round(value)))
@@ -133,7 +94,7 @@ module.exports=(win,hooks={})=>{
   if(!hookStarted||win.isFocused())return
   const frame=pointerFrame(),signature=frame.join(',')
   if(!force&&signature===pointerLast)return
-  pointerLast=signature;send('pointer-frame',frame)
+  pointerLast=signature;broadcastPointer(frame)
  }
  function queuePointer(){
   if(!hookStarted||win.isFocused()||pointerTimer)return
@@ -142,7 +103,61 @@ module.exports=(win,hooks={})=>{
  function emitKeys(force=false){
   if(!hookStarted||(!force&&win.isFocused()))return
   const order='QWERTYUIOPASDFGHJKLZXCVBNM'
-  send('global-keys',[...heldKeys].sort((a,b)=>order.indexOf(a)-order.indexOf(b)))
+  broadcastKeys([...heldKeys].sort((a,b)=>order.indexOf(a)-order.indexOf(b)))
+ }
+ function buttonBit(button){return button===1?1:button===2?2:button===3?4:0}
+ function handleNative(message){
+  if(message==='READY'){display();return}
+  if(!hookStarted)return
+  if(message==='R'){
+   heldKeys.clear();pointerButtons=0;pointerLast=''
+   broadcastKeys([]);sendPointer(true)
+   return
+  }
+  const type=message.charAt(0)
+  if(type==='E'){
+   const code=Number(message.slice(2))||3
+   hookStarted=false;keys=false;pointer=false
+   try{nativeHook?.stop()}catch{}
+   display();failure(code)
+   return
+  }
+  if(type==='K'){
+   const letter=message.charAt(2),down=message.charAt(4)==='1'
+   if(down){
+    if(heldKeys.has(letter))return
+    heldKeys.add(letter)
+   }else if(!heldKeys.delete(letter))return
+   emitKeys()
+   return
+  }
+  if(type==='B'){
+   const [,value,state]=message.split(','),bit=buttonBit(Number(value))
+   if(!bit)return
+   if(state==='1')pointerButtons|=bit
+   else pointerButtons&=~bit
+   sendPointer(true)
+   return
+  }
+  if(type==='M')queuePointer()
+ }
+ function startMac(){
+  if(quitting||hookStarted)return Promise.resolve(true)
+  if(!nativeHook){
+   try{nativeHook=require('./native-hook.node')}catch{failure(3);return Promise.resolve(false)}
+  }
+  if(!nativeHook.checkPermission()&&!nativeHook.requestPermission()){
+   failure(2);return Promise.resolve(false)
+  }
+  try{
+   hookStarted=true;keys=true;pointer=true
+   if(!nativeHook.start(handleNative))throw new Error('native hook did not start')
+   display();sendPointer(true)
+   return Promise.resolve(true)
+  }catch{
+   hookStarted=false;keys=false;pointer=false;display();failure(3)
+   return Promise.resolve(false)
+  }
  }
  function startWindows(){
   if(quitting||hookStarted)return Promise.resolve(true)
@@ -151,7 +166,6 @@ module.exports=(win,hooks={})=>{
   }
   if(!hookListeners){
    const letterByCode=new Map(Object.entries(uiohook.UiohookKey).filter(([name])=>/^[A-Z]$/.test(name)).map(([name,code])=>[code,name]))
-   const buttonBit=button=>button===1?1:button===2?2:button===3?4:0
    uiohook.uIOhook.on('keydown',event=>{
     if(!hookStarted)return
     const letter=letterByCode.get(event.keycode)
@@ -183,18 +197,15 @@ module.exports=(win,hooks={})=>{
    display();sendPointer(true)
    return Promise.resolve(true)
   }catch{
-   hookStarted=false;keys=null;pointer=null;display();failure(3)
+   hookStarted=false;keys=false;pointer=false;display();failure(3)
    return Promise.resolve(false)
   }
  }
  function autoStart(){
   if(quitting)return
-  if(isWindows){
-   if(loaded&&(win.isVisible()||hooks.keepLive?.()))startWindows()
-   return
-  }
-  if(!keys)start(false)
-  if(!pointer)start(true)
+  if(!loaded||!(win.isVisible()||hooks.keepLive?.()))return
+  if(isWindows)startWindows()
+  else if(isMac)startMac()
  }
  return {
   addOutput(output){if(output&&!output.isDestroyed())outputs.add(output);display()},

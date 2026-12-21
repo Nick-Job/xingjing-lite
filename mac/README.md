@@ -1,11 +1,11 @@
 # 星镜桌面端
 
-桌面端在 Electron 窗口中运行同一套星镜界面。macOS 使用原生 Swift 模块，Windows 使用 `uiohook-napi`，两者都补齐全局键鼠联动；摄像头和麦克风继续由 Electron/Chromium 的本机媒体链路处理。
+桌面端在 Electron 窗口中运行同一套星镜界面。macOS 使用主进程内的原生 N-API 模块，Windows 使用 `uiohook-napi`，两者都补齐全局键鼠联动；摄像头和麦克风继续由 Electron/Chromium 的本机媒体链路处理。
 
 ## 全局键鼠
 
 - 应用启动后自动开启全局键盘与鼠标联动，界面不提供开关。
-- macOS 的 `Keycaps.swift` 使用 `CGEvent.tapCreate` 创建 HID 层只读监听，不拦截、不转发也不修改用户输入。
+- macOS 的 `native-hook.mm` 编译为 `.node` 模块并加载到 Electron 主进程，直接以主应用身份使用 `CGEvent.tapCreate` 创建 HID 层只读监听；不启动额外监听进程，也不拦截、不转发或不修改用户输入。
 - Windows 通过 `uiohook-napi` 的 N-API 预编译模块监听 A–Z 与鼠标按键，坐标由 Electron 主屏幕信息换算；不记录输入历史。
 - 键盘只展示 A–Z 的按下与松开状态。松开后键帽保留约 100ms，不保存历史或输入文本。
 - 鼠标通过同一只读事件流更新位置和左、中、右键状态。
@@ -30,7 +30,7 @@ npm ci --ignore-scripts
 bash build-release.sh
 ```
 
-该命令会校验 Electron 43.4.0 官方运行时的 SHA-256，分别编译 Apple Silicon 与 Intel 的 `keycaps`，为 Windows 应用图标和版本资源，并在 `dist/` 生成三个 ZIP。
+该命令会校验 Electron 43.4.0 官方运行时的 SHA-256，分别编译 Apple Silicon 与 Intel 的 `native-hook.node`，为 Windows 应用图标和版本资源，并在 `dist/` 生成三个 ZIP。
 
 也可以单独构建某个平台：
 

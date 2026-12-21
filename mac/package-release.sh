@@ -41,8 +41,9 @@ mv "$stage/Electron.app" "$app"
 resources="$app/Contents/Resources/app"
 mkdir -p "$resources"
 swift_target=$([ "$arch" = "arm64" ] && echo arm64 || echo x86_64)
-swiftc -target "${swift_target}-apple-macos12.0" -O mac/Keycaps.swift -o "$resources/keycaps"
-chmod +x "$resources/keycaps"
+node_include=$(node -p 'require("path").join(process.execPath,"..","..","include","node")')
+test -f "$node_include/node_api.h"
+clang++ -arch "$swift_target" -std=c++17 -O2 -bundle -undefined dynamic_lookup -mmacosx-version-min=12.0 -I"$node_include" mac/native-hook.mm -framework ApplicationServices -framework Carbon -framework CoreFoundation -o "$resources/native-hook.node"
 clang -arch arm64 -arch x86_64 -O2 source/work/lite/typing.c -framework CoreGraphics -o "$resources/typing-mac"
 chmod +x "$resources/typing-mac"
 cp mac/desktop.cjs mac/preload.cjs mac/media.cjs mac/visualizer.cjs mac/tray.png "$resources/"

@@ -213,7 +213,8 @@ export function keyboardScene(output,ui){
   }else{
    // Keep the desk visible without a live controller. Never replay stale input.
    if(remote!==undefined)explicitlyHidden=remote===false
-   state=explicitlyHidden?null:remote||{x:0,y:0,b:0,keys:[],show:true}
+   const base=remote||{x:0,y:0,b:0,keys:[],show:true}
+   state=explicitlyHidden?null:{...base,keys:[...new Set([...(base.keys||[]),...globalKeys])]}
   }
   ui.setScene(!!state)
   if(layer.hidden===!!state){layer.hidden=!state;animation.clear();previous=''}

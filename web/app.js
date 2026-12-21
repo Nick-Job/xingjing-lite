@@ -290,7 +290,8 @@ function keyboardScene(output2, ui2) {
       state = enabled ? { typing: now - pulseAt < 350 ? Math.max(0, now - pulseAt) : null, x: mx, y: my, b: buttons || (now < until ? click : 0), keys: [.../* @__PURE__ */ new Set([...held.keys(), ...touches.values(), ...globalKeys])], show } : null;
     } else {
       if (remote2 !== void 0) explicitlyHidden = remote2 === false;
-      state = explicitlyHidden ? null : remote2 || { x: 0, y: 0, b: 0, keys: [], show: true };
+      const base2 = remote2 || { x: 0, y: 0, b: 0, keys: [], show: true };
+      state = explicitlyHidden ? null : { ...base2, keys: [.../* @__PURE__ */ new Set([...base2.keys || [], ...globalKeys])] };
     }
     ui2.setScene(!!state);
     if (layer.hidden === !!state) {
